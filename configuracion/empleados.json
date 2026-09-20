@@ -1,0 +1,8 @@
+[
+    {
+        "id": "empleado_001",
+        "nombre": "Empleado Demo",
+        "numero_whatsapp": "empleado_local",
+        "activo": true
+    }
+]

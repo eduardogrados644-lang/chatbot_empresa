@@ -1,0 +1,34 @@
+{
+    "nombre_empresa": "TecnoSur Perú",
+    "nombre_chatbot": "TecnoBot",
+    "canal_principal": "whatsapp",
+    "comando_salir": "salir",
+    "utc_offset_horas": -5,
+    "configuracion_automatica": {
+        "activada": true,
+        "actualizar_nombre_empresa": true,
+        "actualizar_nombre_chatbot": true
+    },
+    "mensajes": {
+        "bienvenida": "Hola, ¿en qué puedo ayudarte?",
+        "derivacion_nueva": "Tu consulta fue enviada a un asistente.",
+        "derivacion_existente": "Ya tienes una solicitud de atención abierta.",
+        "mensaje_pendiente": "Tu mensaje fue agregado a la consulta.",
+        "mensaje_en_atencion": "Tu mensaje fue enviado al asistente que está atendiendo tu consulta.",
+        "atencion_iniciada": "Un asistente humano comenzó a atender tu consulta.",
+        "atencion_finalizada": "La atención humana ha finalizado. Puedes volver a consultar al asistente.",
+        "ofrecer_humano": "Parece que no estoy logrando resolver tu consulta. ¿Deseas que un asistente humano continúe contigo? Responde sí o no.",
+        "confirmacion_humana_invalida": "Indícame si deseas continuar con un asistente humano respondiendo sí o no.",
+        "continuar_bot": "De acuerdo, continuamos con el asistente virtual.",
+        "reintentar_consulta": "Entiendo. Intenta explicarme tu consulta de otra forma para poder ayudarte mejor."
+        
+    },
+    "frases_derivacion": [
+        "hablar con un asesor",
+        "hablar con una persona",
+        "hablar con un empleado",
+        "atencion humana",
+        "necesito un asesor",
+        "necesito una persona"
+    ]
+}

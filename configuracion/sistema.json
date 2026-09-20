@@ -1,0 +1,23 @@
+{
+    "modo_desarrollo": true,
+
+    "servicios": {
+        "preferir_ia_real": true,
+        "permitir_ia_temporal": true,
+        "preferir_rag_real": true,
+        "permitir_rag_temporal": true
+    },
+
+    "lenguaje": {
+        "usar_reglas_rapidas": true,
+        "usar_ia_para_ambiguedad": true,
+        "umbral_similitud": 0.82,
+        "max_fallos_antes_humano": 2
+    },
+
+    "atencion_humana": {
+        "prefijo_caso": "CASO",
+        "digitos_codigo": 4,
+        "max_casos_simultaneos": 3
+    }
+}

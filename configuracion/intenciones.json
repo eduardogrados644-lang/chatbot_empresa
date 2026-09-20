@@ -1,0 +1,83 @@
+{
+    "solicitud_humana": {
+        "frases": [
+            "quiero hablar con un asesor",
+            "quiero hablar con alguien",
+            "quiero hablar con una persona",
+            "quiero una persona real",
+            "necesito ayuda humana",
+            "necesito un asesor",
+            "necesito una persona",
+            "pasame con un asesor",
+            "comunicarme con un asesor",
+            "alguien me puede atender",
+            "hay alguien que me pueda atender",
+            "quiero que me atienda una persona",
+            "no quiero hablar con un bot",
+            "quiero soporte humano"
+        ],
+
+        "personas": [
+        "asesor",
+        "humano",
+        "persona",
+        "empleado",
+        "agente",
+        "alguien",
+        "operador",
+        "representante"
+        ],
+
+        "acciones": [
+            "quiero",
+            "necesito",
+            "hablar",
+            "comunicar",
+            "contactar",
+            "atender",
+            "atienda",
+            "pasar"
+        ]
+    },
+
+    "problema_no_resuelto": {
+        "frases": [
+            "eso no responde mi pregunta",
+            "eso no me ayuda",
+            "no me ayudaste",
+            "no me sirve",
+            "sigue sin funcionar",
+            "sigo con el problema",
+            "no se soluciono",
+            "no solucionaste nada",
+            "ya te dije que eso no era",
+            "eso no era lo que pregunte",
+            "no estamos llegando a nada",
+            "no vamos a ningun lado"
+        ]
+    },
+
+    "reclamo": {
+        "frases": [
+            "quiero hacer un reclamo",
+            "me llego mal",
+            "me llego roto",
+            "me llego incompleto",
+            "me cobraron de mas",
+            "me hicieron un cobro incorrecto",
+            "mi pedido no llego"
+        ],
+
+        "palabras": [
+            "reclamo",
+            "roto",
+            "danado",
+            "incompleto",
+            "cobro",
+            "cobraron",
+            "problema",
+            "error",
+            "pedido"
+        ]
+    }
+}
