@@ -1,0 +1,24 @@
+COMPRAS Y PAGOS
+
+COMO COMPRAR EN LA WEB
+
+1. Seleccionar el producto.
+2. Presionar la opcion para anadirlo al carrito.
+3. Ir al carrito y seleccionar finalizar compra.
+4. Ingresar los datos solicitados.
+5. El cliente puede ingresar con una cuenta o utilizar la opcion de compra como invitado cuando este disponible.
+6. Completar los datos de la cuenta o pedido.
+7. Seleccionar realizar pedido.
+
+FORMAS DE PAGO PUBLICADAS
+- Tarjeta de credito.
+- Tarjeta de debito Visa registrada en Verified by Visa.
+- Agentes y agencias BBVA.
+- Agentes y agencias BCP.
+- Agentes y agencias Interbank.
+- Agentes y agencias Scotiabank.
+
+La pagina tambien comunica pago seguro y menciona tarjetas y transferencias.
+
+REGLA:
+Las formas de pago pueden cambiar. Si el cliente pregunta por un metodo no incluido aqui, no inventar. Recomendar confirmar con J&P Perifericos.

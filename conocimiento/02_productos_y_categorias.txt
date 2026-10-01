@@ -1,0 +1,38 @@
+PRODUCTOS Y CATEGORIAS
+
+J&P Perifericos comercializa productos de tecnologia e informatica.
+
+Categorias publicadas en la tienda:
+- Accesorios y repuestos.
+- Adaptadores.
+- Audifonos.
+- Cargadores.
+- Coolers.
+- Discos duros externos.
+- Mouse.
+- Pads.
+- Parlantes.
+- Teclados.
+- Componentes de hardware.
+- Componentes de PC.
+- Cases.
+- Discos.
+- SSD.
+- Fuentes de poder.
+- Memorias RAM.
+- Placas madre.
+- Laptops.
+- Monitores.
+- Computadoras.
+- Tablets.
+- Impresoras.
+- Software.
+- Licencias.
+- Antivirus.
+
+La tienda puede tener productos de marcas como Lenovo, HP, Acer, Logitech, Cybertel, Hikvision y otras, dependiendo del catalogo vigente.
+
+Los productos, precios y stock son informacion dinamica.
+
+REGLA:
+Nunca inventar stock, precio, disponibilidad o especificaciones. Si el sistema no tiene datos actualizados, indicar que se debe verificar en la tienda o con J&P Perifericos.

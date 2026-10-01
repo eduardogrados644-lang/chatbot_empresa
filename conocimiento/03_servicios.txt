@@ -1,0 +1,48 @@
+SERVICIOS DE J&P PERIFERICOS
+
+J&P Perifericos ofrece soluciones integrales de soporte tecnico.
+
+SERVICIO DE SOPORTE TI
+Incluye soporte tecnico integral, mantenimiento, configuracion, soporte remoto y capacitacion para infraestructura tecnologica.
+
+INGENIERIA DE HARDWARE
+Incluye reparacion y optimizacion de componentes electronicos, integracion de hardware y software y consultoria tecnica.
+
+REDES Y COMUNICACIONES
+Incluye diseno, implementacion y mantenimiento de redes, administracion de servidores y soluciones para conectividad.
+
+RECUPERACION DE DATOS
+La empresa ofrece recuperacion de datos de discos, SSD, USB, dispositivos moviles y sistemas RAID.
+
+SEGURIDAD ELECTRONICA
+Incluye soluciones de videovigilancia, control de acceso biometrico, alarmas y automatizacion de edificios.
+
+CIBERSEGURIDAD
+Incluye evaluaciones de vulnerabilidades, pruebas de penetracion, cifrado de datos y gestion de incidentes de seguridad.
+
+REPARACION DE IMPRESORAS
+Incluye diagnostico, reparacion, mantenimiento preventivo y actualizaciones de firmware.
+
+SOPORTE TI REMOTO
+Puede incluir:
+- Resolucion de incidentes.
+- Instalacion y configuracion de programas.
+- Mantenimiento de sistemas.
+- Mantenimiento de equipos.
+- Copias de seguridad.
+- Trabajos segun contrato.
+
+SOPORTE TI IN SITU
+Puede incluir:
+- Configuracion de sistemas.
+- Instalacion.
+- Gestion y configuracion de perifericos.
+- Programacion de visitas.
+- Mantenimiento de redes de trabajo.
+- Controles periodicos.
+
+HELP DESK
+La empresa ofrece servicios Help Desk para organizar el flujo de trabajo de soporte, gestionar colas, alertas y escalamientos.
+
+REGLA:
+El asistente no debe prometer resultados tecnicos antes de una evaluacion cuando el caso requiera diagnostico.
