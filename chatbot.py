@@ -23,11 +23,11 @@ from servicios.detector_intencion import (
     detectar_intencion,
     interpretar_confirmacion,
 )
-from servicios.ia import (
-    generar_respuesta,
-    resumir_consulta,
-)
+from servicios.ia import generar_respuesta
 from servicios.rag import consultar_rag
+from servicios.validador_respuesta import (
+    RESPUESTA_SIN_DATO,
+)
 from sesiones import (
     guardar_oferta_humana,
     incrementar_fallos,
@@ -35,6 +35,26 @@ from sesiones import (
     obtener_oferta_humana,
     reiniciar_fallos,
 )
+
+
+def crear_resumen_local(
+    mensaje,
+    limite=250,
+):
+    resumen = " ".join(
+        str(mensaje or "").split()
+    )
+
+    if not resumen:
+        return "Consulta del cliente."
+
+    if len(resumen) <= limite:
+        return resumen
+
+    return (
+        resumen[:limite].rstrip()
+        + "..."
+    )
 
 
 def crear_mensaje_derivacion(resultado):
@@ -62,7 +82,7 @@ def crear_caso_humano(
     origen,
     confianza,
 ):
-    resumen = resumir_consulta(
+    resumen = crear_resumen_local(
         mensaje
     )
 
@@ -190,6 +210,97 @@ def procesar_problema_no_resuelto(
     return MENSAJE_REINTENTAR_CONSULTA
 
 
+def procesar_respuesta_sin_dato(
+    mensaje,
+    usuario_id,
+    intencion,
+):
+    fallos = incrementar_fallos(
+        usuario_id
+    )
+
+    if fallos >= MAX_FALLOS_ANTES_HUMANO:
+        return ofrecer_atencion_humana(
+            mensaje,
+            usuario_id,
+            intencion,
+        )
+
+    return RESPUESTA_SIN_DATO
+
+
+def intentar_resolver_consulta(
+    mensaje,
+    mensaje_limpio,
+    usuario_id,
+):
+    respuesta_cache = buscar_cache(
+        mensaje_limpio
+    )
+
+    if respuesta_cache is not None:
+        reiniciar_fallos(
+            usuario_id
+        )
+
+        return respuesta_cache
+
+    resultado_rag = consultar_rag(
+        mensaje_limpio
+    )
+
+    if not resultado_rag["encontrado"]:
+        return None
+
+    respuesta = generar_respuesta(
+        mensaje,
+        resultado_rag["contenido"],
+    )
+
+    if respuesta == RESPUESTA_SIN_DATO:
+        return None
+
+    guardar_cache(
+        mensaje_limpio,
+        respuesta,
+    )
+
+    reiniciar_fallos(
+        usuario_id
+    )
+
+    return respuesta
+
+
+def agregar_a_caso_abierto(
+    mensaje,
+    usuario_id,
+    solicitud_abierta,
+):
+    agregar_mensaje_usuario(
+        usuario_id,
+        mensaje,
+    )
+
+    codigo = obtener_codigo_caso(
+        solicitud_abierta
+    )
+
+    if (
+        solicitud_abierta["estado"]
+        == "en_atencion"
+    ):
+        return (
+            f"{MENSAJE_EN_ATENCION} "
+            f"Código: {codigo}."
+        )
+
+    return (
+        f"{MENSAJE_PENDIENTE} "
+        f"Código: {codigo}."
+    )
+
+
 def procesar_mensaje(
     mensaje,
     usuario_id="usuario_local",
@@ -205,27 +316,21 @@ def procesar_mensaje(
     )
 
     if solicitud_abierta is not None:
-        agregar_mensaje_usuario(
-            usuario_id,
-            mensaje,
-        )
-
-        codigo = obtener_codigo_caso(
-            solicitud_abierta
-        )
-
-        if (
-            solicitud_abierta["estado"]
-            == "en_atencion"
-        ):
-            return (
-                f"{MENSAJE_EN_ATENCION} "
-                f"Código: {codigo}."
+        respuesta_automatica = (
+            intentar_resolver_consulta(
+                mensaje,
+                mensaje_limpio,
+                usuario_id,
             )
+        )
 
-        return (
-            f"{MENSAJE_PENDIENTE} "
-            f"Código: {codigo}."
+        if respuesta_automatica is not None:
+            return respuesta_automatica
+
+        return agregar_a_caso_abierto(
+            mensaje,
+            usuario_id,
+            solicitud_abierta,
         )
 
     respuesta_confirmacion = (
@@ -298,6 +403,13 @@ def procesar_mensaje(
             mensaje,
             resultado_rag["contenido"],
         )
+
+        if respuesta == RESPUESTA_SIN_DATO:
+            return procesar_respuesta_sin_dato(
+                mensaje,
+                usuario_id,
+                intencion,
+            )
 
         guardar_cache(
             mensaje_limpio,

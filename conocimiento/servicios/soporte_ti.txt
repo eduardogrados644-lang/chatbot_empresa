@@ -1,0 +1,5 @@
+TEMA: soporte_ti
+TIPO: servicio
+
+SERVICIO DE SOPORTE TI
+Incluye soporte tecnico integral, mantenimiento, configuracion, soporte remoto y capacitacion para infraestructura tecnologica.

@@ -1,0 +1,11 @@
+TEMA: soporte_remoto
+TIPO: servicio
+
+SOPORTE TI REMOTO
+Puede incluir:
+- Resolucion de incidentes.
+- Instalacion y configuracion de programas.
+- Mantenimiento de sistemas.
+- Mantenimiento de equipos.
+- Copias de seguridad.
+- Trabajos segun contrato.

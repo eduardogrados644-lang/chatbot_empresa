@@ -1,0 +1,12 @@
+TEMA: formas_pago
+TIPO: comercial
+
+FORMAS DE PAGO PUBLICADAS
+- Tarjeta de credito.
+- Tarjeta de debito Visa registrada en Verified by Visa.
+- Agentes y agencias BBVA.
+- Agentes y agencias BCP.
+- Agentes y agencias Interbank.
+- Agentes y agencias Scotiabank.
+
+La pagina tambien comunica pago seguro y menciona tarjetas y transferencias.

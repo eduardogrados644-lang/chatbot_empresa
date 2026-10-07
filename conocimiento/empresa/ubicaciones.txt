@@ -1,0 +1,8 @@
+TEMA: ubicaciones
+TIPO: empresa
+
+Tienda publicada:
+Av. Bolivia 148, Oficina 2218, Puerta 4, Galeria Centro de Lima.
+
+Otra direccion publicada:
+Ca. Emilio Fernandez 160, oficina 1804.

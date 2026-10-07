@@ -1,0 +1,8 @@
+TEMA: identidad_empresa
+TIPO: empresa
+
+J&P PERIFERICOS S.A.C.
+
+J&P Perifericos es una empresa peruana dedicada a soluciones de informatica y tecnologia. Ofrece comercializacion de productos tecnologicos y servicios profesionales relacionados con soporte TI, hardware, redes, ciberseguridad, seguridad electronica y recuperacion de datos.
+
+La empresa indica que cuenta con experiencia en reparacion de computadoras a domicilio y servicios de soporte tecnologico. En su sitio web se presenta con oficinas en Lima y ofrece consultas.

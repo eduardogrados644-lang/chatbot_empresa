@@ -1,0 +1,17 @@
+MODELO DE CONOCIMIENTO V1
+
+conocimiento/
+- empresa/: identidad, ubicaciones y contacto.
+- productos/: categorias y disponibilidad general.
+- servicios/: un archivo por servicio o bloque funcional.
+- planes/: un archivo por plan.
+- comercial/: compras y pagos.
+- logistica/: envios y recojo.
+- politicas/: garantia y futuras politicas.
+- faq/: preguntas frecuentes.
+
+sistema/
+- instrucciones_ia.txt: instrucciones de comportamiento para la IA. No debe indexarse en el RAG.
+
+REGLA DEL MODELO
+Cada archivo debe representar un solo tema o bloque coherente. La estructura puede ampliarse con nuevas carpetas o archivos segun la empresa. No es obligatorio que todas las empresas tengan todas las categorias.

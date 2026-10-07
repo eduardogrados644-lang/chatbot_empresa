@@ -1,0 +1,16 @@
+TEMA: contacto
+TIPO: empresa
+
+Telefono:
+946 201 443
+
+Soporte 24/7:
+997 662 381
+
+Correo:
+ventas@jypsac.com
+
+Sitio web:
+https://jypsac.com/
+
+La empresa comunica soporte 24/7 para consultas y dudas.

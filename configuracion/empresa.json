@@ -1,6 +1,6 @@
 {
-    "nombre_empresa": "TecnoSur Perú",
-    "nombre_chatbot": "TecnoBot",
+    "nombre_empresa": "J&P Periféricos",
+    "nombre_chatbot": "Asistente Virtual",
     "canal_principal": "whatsapp",
     "comando_salir": "salir",
     "utc_offset_horas": -5,
@@ -21,7 +21,6 @@
         "confirmacion_humana_invalida": "Indícame si deseas continuar con un asistente humano respondiendo sí o no.",
         "continuar_bot": "De acuerdo, continuamos con el asistente virtual.",
         "reintentar_consulta": "Entiendo. Intenta explicarme tu consulta de otra forma para poder ayudarte mejor."
-        
     },
     "frases_derivacion": [
         "hablar con un asesor",

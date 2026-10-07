@@ -1,4 +1,7 @@
-from servicios.rag import consultar_rag
+from servicios.rag import (
+    consultar_rag,
+    obtener_estado_rag,
+)
 
 PREGUNTAS = [
     "¿Qué métodos de pago aceptan?",
@@ -12,6 +15,11 @@ PREGUNTAS = [
 
 
 def ejecutar():
+    print(
+        "Estado RAG:",
+        obtener_estado_rag(),
+    )
+
     for pregunta in PREGUNTAS:
         print()
         print("=" * 70)
@@ -42,11 +50,29 @@ def ejecutar():
         print()
         print("RESULTADOS:")
 
-        for item in resultado.get(
-            "resultados",
-            [],
+        for posicion, item in enumerate(
+            resultado.get(
+                "resultados",
+                [],
+            ),
+            start=1,
         ):
             print()
+            print(
+                f"Resultado {posicion}"
+            )
+
+            print(
+                "Puntaje híbrido:",
+                round(
+                    item.get(
+                        "puntaje_hibrido",
+                        0.0,
+                    ),
+                    4,
+                ),
+            )
+
             print(
                 "Distancia:",
                 round(
@@ -64,10 +90,18 @@ def ejecutar():
             )
 
             print(
-                "Tipo:",
+                "Rol:",
                 item["metadata"].get(
-                    "chunk_type",
+                    "content_role",
                     "desconocido",
+                ),
+            )
+
+            print(
+                "Sección:",
+                item["metadata"].get(
+                    "section",
+                    "sin_seccion",
                 ),
             )
 

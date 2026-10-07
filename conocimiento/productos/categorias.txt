@@ -1,0 +1,32 @@
+TEMA: categorias_productos
+TIPO: productos
+
+J&P Perifericos comercializa productos de tecnologia e informatica.
+
+Categorias publicadas en la tienda:
+- Accesorios y repuestos.
+- Adaptadores.
+- Audifonos.
+- Cargadores.
+- Coolers.
+- Discos duros externos.
+- Mouse.
+- Pads.
+- Parlantes.
+- Teclados.
+- Componentes de hardware.
+- Componentes de PC.
+- Cases.
+- Discos.
+- SSD.
+- Fuentes de poder.
+- Memorias RAM.
+- Placas madre.
+- Laptops.
+- Monitores.
+- Computadoras.
+- Tablets.
+- Impresoras.
+- Software.
+- Licencias.
+- Antivirus.

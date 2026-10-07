@@ -20,8 +20,9 @@ CONFIGURACION_PREDETERMINADA = {
     },
     "lenguaje": {
         "usar_reglas_rapidas": True,
-        "usar_ia_para_ambiguedad": True,
+        "usar_ia_para_ambiguedad": False,
         "umbral_similitud": 0.82,
+        "max_fallos_antes_humano": 2,
     },
     "atencion_humana": {
         "prefijo_caso": "CASO",
@@ -105,7 +106,7 @@ USAR_REGLAS_RAPIDAS = LENGUAJE.get(
 
 USAR_IA_AMBIGUEDAD = LENGUAJE.get(
     "usar_ia_para_ambiguedad",
-    True,
+    False,
 )
 
 UMBRAL_SIMILITUD = LENGUAJE.get(
@@ -117,6 +118,7 @@ MAX_FALLOS_ANTES_HUMANO = LENGUAJE.get(
     "max_fallos_antes_humano",
     2,
 )
+
 
 PREFIJO_CASO = ATENCION_HUMANA.get(
     "prefijo_caso",

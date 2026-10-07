@@ -1,0 +1,10 @@
+TEMA: plan_micro_empresa
+TIPO: plan
+
+PLAN MICRO EMPRESA MENSUAL
+Precio publicado: desde S/ 1,200.
+Incluye:
+- 15 equipos.
+- 20 asistencias remotas.
+- 4 asistencias in situ.
+- 1 consulta tecnica.

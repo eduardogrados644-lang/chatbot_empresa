@@ -1,0 +1,5 @@
+TEMA: reparacion_impresoras
+TIPO: servicio
+
+REPARACION DE IMPRESORAS
+Incluye diagnostico, reparacion, mantenimiento preventivo y actualizaciones de firmware.

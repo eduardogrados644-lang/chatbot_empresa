@@ -10,7 +10,7 @@
 
     "lenguaje": {
         "usar_reglas_rapidas": true,
-        "usar_ia_para_ambiguedad": true,
+        "usar_ia_para_ambiguedad": false,
         "umbral_similitud": 0.82,
         "max_fallos_antes_humano": 2
     },

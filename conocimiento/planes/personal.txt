@@ -1,0 +1,10 @@
+TEMA: plan_personal
+TIPO: plan
+
+PLAN DE USO PERSONAL ANUAL
+Precio publicado: desde S/ 300.
+Incluye:
+- 1 equipo.
+- 10 asistencias remotas.
+- 2 servicios de mantenimiento.
+- 5 consultas tecnicas.

@@ -1,0 +1,12 @@
+TEMA: proceso_compra
+TIPO: comercial
+
+COMO COMPRAR EN LA WEB
+
+1. Seleccionar el producto.
+2. Presionar la opcion para anadirlo al carrito.
+3. Ir al carrito y seleccionar finalizar compra.
+4. Ingresar los datos solicitados.
+5. El cliente puede ingresar con una cuenta o utilizar la opcion de compra como invitado cuando este disponible.
+6. Completar los datos de la cuenta o pedido.
+7. Seleccionar realizar pedido.

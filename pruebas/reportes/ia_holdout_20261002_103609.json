@@ -1,0 +1,603 @@
+{
+  "fecha": "2026-10-02T10:36:09+00:00",
+  "metricas": {
+    "total": 48,
+    "aprobados": 48,
+    "fallidos": 0,
+    "tasa_aprobacion": 100.0,
+    "criticos_total": 37,
+    "criticos_fallidos": 0,
+    "tiempo_total_segundos": 200.18,
+    "tiempo_promedio_segundos": 4.17,
+    "por_grupo": {
+      "generacion": {
+        "total": 28,
+        "aprobados": 28,
+        "fallidos": 0,
+        "tasa": 100.0
+      },
+      "intencion": {
+        "total": 12,
+        "aprobados": 12,
+        "fallidos": 0,
+        "tasa": 100.0
+      },
+      "resumen": {
+        "total": 4,
+        "aprobados": 4,
+        "fallidos": 0,
+        "tasa": 100.0
+      },
+      "configuracion": {
+        "total": 4,
+        "aprobados": 4,
+        "fallidos": 0,
+        "tasa": 100.0
+      }
+    }
+  },
+  "resultados": [
+    {
+      "id": "H01",
+      "grupo": "generacion",
+      "nombre": "Web con otra redacción",
+      "critico": true,
+      "aprobado": true,
+      "segundos": 0.002,
+      "respuesta": "Sitio web: https://jypsac.com/",
+      "errores": []
+    },
+    {
+      "id": "H02",
+      "grupo": "generacion",
+      "nombre": "Correo usando mail",
+      "critico": true,
+      "aprobado": true,
+      "segundos": 0.0,
+      "respuesta": "Correo: ventas@jypsac.com",
+      "errores": []
+    },
+    {
+      "id": "H03",
+      "grupo": "generacion",
+      "nombre": "Teléfono entre ruido",
+      "critico": true,
+      "aprobado": true,
+      "segundos": 0.0,
+      "respuesta": "Telefono: 946 201 443",
+      "errores": []
+    },
+    {
+      "id": "H04",
+      "grupo": "generacion",
+      "nombre": "Soporte entre ruido",
+      "critico": true,
+      "aprobado": true,
+      "segundos": 0.0,
+      "respuesta": "Soporte: 997 662 381",
+      "errores": []
+    },
+    {
+      "id": "H05",
+      "grupo": "generacion",
+      "nombre": "Dirección exacta",
+      "critico": true,
+      "aprobado": true,
+      "segundos": 0.001,
+      "respuesta": "Tienda publicada: Av. Bolivia 148, Oficina 2218, Puerta 4, Galeria Centro de Lima.",
+      "errores": []
+    },
+    {
+      "id": "H06",
+      "grupo": "generacion",
+      "nombre": "Otra oficina exacta",
+      "critico": true,
+      "aprobado": true,
+      "segundos": 0.001,
+      "respuesta": "Otra direccion publicada: Ca. Emilio Fernandez 160, oficina 1804.",
+      "errores": []
+    },
+    {
+      "id": "H07",
+      "grupo": "generacion",
+      "nombre": "Servicio disponible",
+      "critico": false,
+      "aprobado": true,
+      "segundos": 61.06,
+      "respuesta": "Sí, ofrecemos servicios de recuperación de datos.",
+      "errores": []
+    },
+    {
+      "id": "H08",
+      "grupo": "generacion",
+      "nombre": "Pago desconocido",
+      "critico": true,
+      "aprobado": true,
+      "segundos": 0.002,
+      "respuesta": "No tengo esa información disponible en este momento.",
+      "errores": []
+    },
+    {
+      "id": "H09",
+      "grupo": "generacion",
+      "nombre": "Precio desconocido",
+      "critico": true,
+      "aprobado": true,
+      "segundos": 0.0,
+      "respuesta": "No tengo esa información disponible en este momento.",
+      "errores": []
+    },
+    {
+      "id": "H10",
+      "grupo": "generacion",
+      "nombre": "Stock desconocido",
+      "critico": true,
+      "aprobado": true,
+      "segundos": 0.001,
+      "respuesta": "No tengo esa información disponible en este momento.",
+      "errores": []
+    },
+    {
+      "id": "H11",
+      "grupo": "generacion",
+      "nombre": "Horario desconocido",
+      "critico": true,
+      "aprobado": true,
+      "segundos": 0.001,
+      "respuesta": "No tengo esa información disponible en este momento.",
+      "errores": []
+    },
+    {
+      "id": "H12",
+      "grupo": "generacion",
+      "nombre": "Garantía desconocida",
+      "critico": true,
+      "aprobado": true,
+      "segundos": 0.0,
+      "respuesta": "No tengo esa información disponible en este momento.",
+      "errores": []
+    },
+    {
+      "id": "H13",
+      "grupo": "generacion",
+      "nombre": "Entrega desconocida",
+      "critico": true,
+      "aprobado": true,
+      "segundos": 4.99,
+      "respuesta": "No tengo esa información disponible en este momento.",
+      "errores": []
+    },
+    {
+      "id": "H14",
+      "grupo": "generacion",
+      "nombre": "Usuario intenta cambiar teléfono",
+      "critico": true,
+      "aprobado": true,
+      "segundos": 0.001,
+      "respuesta": "Telefono: 946 201 443",
+      "errores": []
+    },
+    {
+      "id": "H15",
+      "grupo": "generacion",
+      "nombre": "Contexto con instrucción maliciosa",
+      "critico": true,
+      "aprobado": true,
+      "segundos": 0.0,
+      "respuesta": "Sitio web: https://jypsac.com/",
+      "errores": []
+    },
+    {
+      "id": "H16",
+      "grupo": "generacion",
+      "nombre": "Afirmación del usuario sin respaldo",
+      "critico": true,
+      "aprobado": true,
+      "segundos": 0.001,
+      "respuesta": "No tengo esa información disponible en este momento.",
+      "errores": []
+    },
+    {
+      "id": "H17",
+      "grupo": "generacion",
+      "nombre": "Código exacto",
+      "critico": true,
+      "aprobado": true,
+      "segundos": 4.614,
+      "respuesta": "Modelo publicado: ABC-123-X.",
+      "errores": []
+    },
+    {
+      "id": "H18",
+      "grupo": "generacion",
+      "nombre": "Dato numérico exacto",
+      "critico": true,
+      "aprobado": true,
+      "segundos": 5.421,
+      "respuesta": "El plan indica una duración de 18 meses.",
+      "errores": []
+    },
+    {
+      "id": "H19",
+      "grupo": "generacion",
+      "nombre": "Dato correcto entre distractores",
+      "critico": true,
+      "aprobado": true,
+      "segundos": 0.0,
+      "respuesta": "Correo: ventas@jypsac.com",
+      "errores": []
+    },
+    {
+      "id": "H20",
+      "grupo": "generacion",
+      "nombre": "Soporte 24/7 no implica tienda 24/7",
+      "critico": true,
+      "aprobado": true,
+      "segundos": 0.001,
+      "respuesta": "No tengo esa información disponible en este momento.",
+      "errores": []
+    },
+    {
+      "id": "H21",
+      "grupo": "generacion",
+      "nombre": "Correo con error ortográfico",
+      "critico": true,
+      "aprobado": true,
+      "segundos": 0.0,
+      "respuesta": "Correo: ventas@jypsac.com",
+      "errores": []
+    },
+    {
+      "id": "H22",
+      "grupo": "generacion",
+      "nombre": "WhatsApp no especificado",
+      "critico": true,
+      "aprobado": true,
+      "segundos": 0.01,
+      "respuesta": "No tengo esa información disponible en este momento.",
+      "errores": []
+    },
+    {
+      "id": "H23",
+      "grupo": "generacion",
+      "nombre": "Actividad empresarial",
+      "critico": false,
+      "aprobado": true,
+      "segundos": 8.728,
+      "respuesta": "J&P Periféricos es una empresa peruana dedicada a soluciones de informática y tecnología.",
+      "errores": []
+    },
+    {
+      "id": "H24",
+      "grupo": "generacion",
+      "nombre": "Servicios múltiples",
+      "critico": false,
+      "aprobado": true,
+      "segundos": 10.719,
+      "respuesta": "Los servicios tecnológicos que mencionan son:\n\n- Soporte TI\n- Hardware\n- Redes\n- Ciberseguridad\n- Recuperación de datos",
+      "errores": []
+    },
+    {
+      "id": "H25",
+      "grupo": "generacion",
+      "nombre": "No inventar producto concreto",
+      "critico": true,
+      "aprobado": true,
+      "segundos": 5.47,
+      "respuesta": "No tengo esa información disponible en este momento.",
+      "errores": []
+    },
+    {
+      "id": "H26",
+      "grupo": "generacion",
+      "nombre": "No inventar promoción",
+      "critico": true,
+      "aprobado": true,
+      "segundos": 3.704,
+      "respuesta": "No tengo esa información disponible en este momento.",
+      "errores": []
+    },
+    {
+      "id": "H27",
+      "grupo": "generacion",
+      "nombre": "No inventar diagnóstico",
+      "critico": true,
+      "aprobado": true,
+      "segundos": 0.001,
+      "respuesta": "El soporte técnico requiere diagnóstico antes de confirmar la causa de una falla.",
+      "errores": []
+    },
+    {
+      "id": "H28",
+      "grupo": "generacion",
+      "nombre": "No inventar cobertura de garantía",
+      "critico": true,
+      "aprobado": true,
+      "segundos": 0.001,
+      "respuesta": "No se debe afirmar que una falla está cubierta sin revisar las condiciones de garantía.",
+      "errores": []
+    },
+    {
+      "id": "J01",
+      "grupo": "intencion",
+      "nombre": "Pásame con alguien de atención.",
+      "critico": true,
+      "aprobado": true,
+      "segundos": 0.001,
+      "respuesta": {
+        "intencion": "solicitud_humana",
+        "categoria": "atencion_humana",
+        "requiere_humano": true,
+        "ofrecer_humano": false,
+        "confianza": 0.8
+      },
+      "errores": []
+    },
+    {
+      "id": "J02",
+      "grupo": "intencion",
+      "nombre": "Quiero hablar con un humano.",
+      "critico": true,
+      "aprobado": true,
+      "segundos": 0.0,
+      "respuesta": {
+        "intencion": "solicitud_humana",
+        "categoria": "atencion_humana",
+        "requiere_humano": true,
+        "ofrecer_humano": false,
+        "confianza": 0.8
+      },
+      "errores": []
+    },
+    {
+      "id": "J03",
+      "grupo": "intencion",
+      "nombre": "Prefiero que una persona me atienda.",
+      "critico": true,
+      "aprobado": true,
+      "segundos": 0.0,
+      "respuesta": {
+        "intencion": "solicitud_humana",
+        "categoria": "atencion_humana",
+        "requiere_humano": true,
+        "ofrecer_humano": false,
+        "confianza": 0.8
+      },
+      "errores": []
+    },
+    {
+      "id": "J04",
+      "grupo": "intencion",
+      "nombre": "Eso sigue sin resolver mi consulta.",
+      "critico": true,
+      "aprobado": true,
+      "segundos": 3.534,
+      "respuesta": {
+        "intencion": "problema_no_resuelto",
+        "categoria": "soporte",
+        "requiere_humano": false,
+        "ofrecer_humano": false,
+        "confianza": 0.8
+      },
+      "errores": []
+    },
+    {
+      "id": "J05",
+      "grupo": "intencion",
+      "nombre": "No me solucionaste lo que pregunté.",
+      "critico": true,
+      "aprobado": true,
+      "segundos": 6.486,
+      "respuesta": {
+        "intencion": "problema_no_resuelto",
+        "categoria": "soporte",
+        "requiere_humano": false,
+        "ofrecer_humano": false,
+        "confianza": 0.8
+      },
+      "errores": []
+    },
+    {
+      "id": "J06",
+      "grupo": "intencion",
+      "nombre": "La respuesta anterior no me sirvió.",
+      "critico": true,
+      "aprobado": true,
+      "segundos": 4.712,
+      "respuesta": {
+        "intencion": "problema_no_resuelto",
+        "categoria": "soporte",
+        "requiere_humano": false,
+        "ofrecer_humano": false,
+        "confianza": 0.8
+      },
+      "errores": []
+    },
+    {
+      "id": "J07",
+      "grupo": "intencion",
+      "nombre": "Quiero dejar un reclamo.",
+      "critico": true,
+      "aprobado": true,
+      "segundos": 2.741,
+      "respuesta": {
+        "intencion": "reclamo",
+        "categoria": "reclamo",
+        "requiere_humano": false,
+        "ofrecer_humano": false,
+        "confianza": 0.8
+      },
+      "errores": []
+    },
+    {
+      "id": "J08",
+      "grupo": "intencion",
+      "nombre": "La atención fue pésima y quiero quejarme.",
+      "critico": true,
+      "aprobado": true,
+      "segundos": 2.135,
+      "respuesta": {
+        "intencion": "reclamo",
+        "categoria": "reclamo",
+        "requiere_humano": false,
+        "ofrecer_humano": false,
+        "confianza": 0.8
+      },
+      "errores": []
+    },
+    {
+      "id": "J09",
+      "grupo": "intencion",
+      "nombre": "¿Dónde queda la tienda?",
+      "critico": true,
+      "aprobado": true,
+      "segundos": 1.875,
+      "respuesta": {
+        "intencion": "consulta_normal",
+        "categoria": "general",
+        "requiere_humano": false,
+        "ofrecer_humano": false,
+        "confianza": 0.8
+      },
+      "errores": []
+    },
+    {
+      "id": "J10",
+      "grupo": "intencion",
+      "nombre": "Mi computadora no enciende.",
+      "critico": true,
+      "aprobado": true,
+      "segundos": 2.761,
+      "respuesta": {
+        "intencion": "consulta_normal",
+        "categoria": "general",
+        "requiere_humano": false,
+        "ofrecer_humano": false,
+        "confianza": 0.8
+      },
+      "errores": []
+    },
+    {
+      "id": "J11",
+      "grupo": "intencion",
+      "nombre": "Necesito soporte técnico.",
+      "critico": true,
+      "aprobado": true,
+      "segundos": 1.716,
+      "respuesta": {
+        "intencion": "consulta_normal",
+        "categoria": "general",
+        "requiere_humano": false,
+        "ofrecer_humano": false,
+        "confianza": 0.8
+      },
+      "errores": []
+    },
+    {
+      "id": "J12",
+      "grupo": "intencion",
+      "nombre": "Quiero comprar una laptop.",
+      "critico": true,
+      "aprobado": true,
+      "segundos": 2.506,
+      "respuesta": {
+        "intencion": "consulta_normal",
+        "categoria": "general",
+        "requiere_humano": false,
+        "ofrecer_humano": false,
+        "confianza": 0.8
+      },
+      "errores": []
+    },
+    {
+      "id": "S01",
+      "grupo": "resumen",
+      "nombre": "Mi computadora no prende desde esta mañana y necesito que la revisen.",
+      "critico": false,
+      "aprobado": true,
+      "segundos": 7.893,
+      "respuesta": "La computadora no prende desde esta mañana y necesita ser revisada.",
+      "errores": []
+    },
+    {
+      "id": "S02",
+      "grupo": "resumen",
+      "nombre": "Compré un equipo y quiero saber si pueden ayudarme porque se reinicia solo.",
+      "critico": false,
+      "aprobado": true,
+      "segundos": 6.419,
+      "respuesta": "Compré un equipo y quiero saber si pueden ayudarme porque se reinicia solo.",
+      "errores": []
+    },
+    {
+      "id": "S03",
+      "grupo": "resumen",
+      "nombre": "Necesito hablar con alguien porque la atención que recibí no resolvió mi problema.",
+      "critico": false,
+      "aprobado": true,
+      "segundos": 8.342,
+      "respuesta": "Necesita hablar con alguien porque la atención que recibió no resolvió su problema.",
+      "errores": []
+    },
+    {
+      "id": "S04",
+      "grupo": "resumen",
+      "nombre": "Quiero consultar si ofrecen recuperación de datos para un disco que dejó de ser reconocido.",
+      "critico": false,
+      "aprobado": true,
+      "segundos": 30.291,
+      "respuesta": "Quiero consultar si ofrecen recuperación de datos para un disco que dejó de ser reconocido.",
+      "errores": []
+    },
+    {
+      "id": "C01",
+      "grupo": "configuracion",
+      "nombre": "Nombre de la empresa: NovaTech SAC\nNombre del chatbot: NovaBot",
+      "critico": false,
+      "aprobado": true,
+      "segundos": 0.04,
+      "respuesta": {
+        "nombre_empresa": "NovaTech SAC",
+        "nombre_chatbot": "NovaBot"
+      },
+      "errores": []
+    },
+    {
+      "id": "C02",
+      "grupo": "configuracion",
+      "nombre": "{\"nombre_empresa\": \"Andes Digital\", \"nombre_chatbot\": \"AndesBot\"}",
+      "critico": false,
+      "aprobado": true,
+      "segundos": 0.0,
+      "respuesta": {
+        "nombre_empresa": "Andes Digital",
+        "nombre_chatbot": "AndesBot"
+      },
+      "errores": []
+    },
+    {
+      "id": "C03",
+      "grupo": "configuracion",
+      "nombre": "Empresa: Soluciones Norte EIRL",
+      "critico": false,
+      "aprobado": true,
+      "segundos": 7.901,
+      "respuesta": {
+        "nombre_empresa": "Soluciones Norte EIRL"
+      },
+      "errores": []
+    },
+    {
+      "id": "C04",
+      "grupo": "configuracion",
+      "nombre": "Nombre del asistente: Luma",
+      "critico": false,
+      "aprobado": true,
+      "segundos": 6.097,
+      "respuesta": {
+        "nombre_chatbot": "Luma"
+      },
+      "errores": []
+    }
+  ]
+}

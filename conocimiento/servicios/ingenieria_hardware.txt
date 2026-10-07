@@ -1,0 +1,5 @@
+TEMA: ingenieria_hardware
+TIPO: servicio
+
+INGENIERIA DE HARDWARE
+Incluye reparacion y optimizacion de componentes electronicos, integracion de hardware y software y consultoria tecnica.

@@ -1,0 +1,10 @@
+TEMA: plan_emprendedor
+TIPO: plan
+
+PLAN EMPRENDEDOR MENSUAL
+Precio publicado: desde S/ 800.
+Incluye:
+- 8 equipos.
+- 10 asistencias remotas.
+- 1 asistencia in situ.
+- 1 consulta tecnica.

@@ -1,0 +1,11 @@
+TEMA: soporte_in_situ
+TIPO: servicio
+
+SOPORTE TI IN SITU
+Puede incluir:
+- Configuracion de sistemas.
+- Instalacion.
+- Gestion y configuracion de perifericos.
+- Programacion de visitas.
+- Mantenimiento de redes de trabajo.
+- Controles periodicos.

@@ -4,8 +4,16 @@ import chromadb
 from chromadb.utils import embedding_functions
 
 RUTA_BASE = Path(__file__).resolve().parent
-RUTA_CONOCIMIENTO = RUTA_BASE / "conocimiento"
-RUTA_CHROMA = RUTA_BASE / "chroma_db"
+
+RUTA_CONOCIMIENTO = (
+    RUTA_BASE
+    / "conocimiento"
+)
+
+RUTA_CHROMA = (
+    RUTA_BASE
+    / "chroma_db"
+)
 
 NOMBRE_COLECCION = "empresa_kb"
 
@@ -14,18 +22,6 @@ MODELO_EMBEDDINGS = (
     "paraphrase-multilingual-MiniLM-L12-v2"
 )
 
-ARCHIVOS_INDEXABLES = {
-    "01_empresa.txt": "empresa",
-    "02_productos_y_categorias.txt": "productos",
-    "03_servicios.txt": "servicio",
-    "04_planes_soporte.txt": "plan",
-    "05_compras_y_pagos.txt": "compras_pagos",
-    "06_envios_y_recojo.txt": "envios",
-    "07_garantia.txt": "garantia",
-    "08_contacto.txt": "contacto",
-    "09_preguntas_frecuentes.txt": "faq",
-}
-
 
 def limpiar_texto(texto):
     lineas = [
@@ -33,11 +29,27 @@ def limpiar_texto(texto):
         for linea in texto.splitlines()
     ]
 
+    lineas_limpias = []
+
+    for linea in lineas:
+        if linea:
+            lineas_limpias.append(
+                linea
+            )
+
     return "\n".join(
-        linea
-        for linea in lineas
-        if linea
+        lineas_limpias
     ).strip()
+
+
+def dividir_en_bloques(texto):
+    return [
+        bloque.strip()
+        for bloque in texto.split(
+            "\n\n"
+        )
+        if bloque.strip()
+    ]
 
 
 def parece_titulo(texto):
@@ -46,47 +58,59 @@ def parece_titulo(texto):
     if not texto:
         return False
 
-    if len(texto) > 90:
+    if len(texto) > 100:
         return False
 
-    return texto.upper() == texto
+    return (
+        texto.upper()
+        == texto
+    )
 
 
-def dividir_en_bloques(texto):
-    bloques = [
-        bloque.strip()
-        for bloque in texto.split("\n\n")
-        if bloque.strip()
-    ]
-
-    return bloques
-
-
-def combinar_titulos(bloques):
+def combinar_titulos(
+    bloques,
+):
     resultado = []
+
     indice = 0
 
-    while indice < len(bloques):
-        bloque = bloques[indice]
+    while indice < len(
+        bloques
+    ):
+        bloque = bloques[
+            indice
+        ]
 
         if (
-            parece_titulo(bloque)
-            and indice + 1 < len(bloques)
+            parece_titulo(
+                bloque
+            )
+            and indice + 1
+            < len(bloques)
         ):
+            siguiente = bloques[
+                indice + 1
+            ]
+
             combinado = (
                 f"{bloque}\n"
-                f"{bloques[indice + 1]}"
+                f"{siguiente}"
             )
 
             resultado.append(
-                limpiar_texto(combinado)
+                limpiar_texto(
+                    combinado
+                )
             )
 
             indice += 2
+
             continue
 
         resultado.append(
-            limpiar_texto(bloque)
+            limpiar_texto(
+                bloque
+            )
         )
 
         indice += 1
@@ -110,23 +134,138 @@ def crear_chunks(texto):
     ]
 
 
+def detectar_rol(
+    contenido,
+):
+    contenido_mayusculas = (
+        contenido.upper()
+    )
+
+    if (
+        "PREGUNTA:"
+        in contenido_mayusculas
+        and "RESPUESTA:"
+        in contenido_mayusculas
+    ):
+        return "faq"
+
+    return "contenido"
+
+
+def extraer_seccion(
+    contenido,
+):
+    lineas = [
+        linea.strip()
+        for linea
+        in contenido.splitlines()
+        if linea.strip()
+    ]
+
+    if not lineas:
+        return "sin_seccion"
+
+    for linea in lineas:
+        if (
+            linea.upper()
+            .startswith(
+                "PREGUNTA:"
+            )
+        ):
+            return linea
+
+    return lineas[0]
+
+
+def obtener_categoria(
+    ruta,
+):
+    relativa = (
+        ruta.relative_to(
+            RUTA_CONOCIMIENTO
+        )
+    )
+
+    if (
+        len(
+            relativa.parts
+        )
+        > 1
+    ):
+        return relativa.parts[0]
+
+    return "general"
+
+
+def obtener_tema(
+    ruta,
+):
+    return (
+        ruta.stem
+        .lower()
+        .replace(
+            " ",
+            "_",
+        )
+    )
+
+
+def obtener_fuente(
+    ruta,
+):
+    relativa = (
+        ruta.relative_to(
+            RUTA_CONOCIMIENTO
+        )
+    )
+
+    return (
+        relativa
+        .as_posix()
+    )
+
+
+def buscar_archivos():
+    if not (
+        RUTA_CONOCIMIENTO
+        .exists()
+    ):
+        return []
+
+    return sorted(
+        archivo
+        for archivo
+        in RUTA_CONOCIMIENTO.rglob(
+            "*.txt"
+        )
+        if archivo.is_file()
+    )
+
+
 def cargar_documentos():
     documentos = []
 
-    for nombre_archivo, tipo in (
-        ARCHIVOS_INDEXABLES.items()
-    ):
-        ruta = (
-            RUTA_CONOCIMIENTO
-            / nombre_archivo
+    archivos = buscar_archivos()
+
+    print(
+        "Archivos detectados:",
+        len(archivos),
+    )
+
+    for ruta in archivos:
+        fuente = obtener_fuente(
+            ruta
         )
 
-        if not ruta.exists():
-            print(
-                "[ADVERTENCIA] "
-                f"No existe: {nombre_archivo}"
+        categoria = (
+            obtener_categoria(
+                ruta
             )
-            continue
+        )
+
+        tema = obtener_tema(
+            ruta
+        )
 
         texto = ruta.read_text(
             encoding="utf-8"
@@ -136,21 +275,58 @@ def cargar_documentos():
             texto
         )
 
+        print(
+            "-",
+            fuente,
+            "->",
+            len(chunks),
+            "chunks",
+        )
+
         for numero, contenido in enumerate(
             chunks,
             start=1,
         ):
+            identificador = (
+                fuente
+                .replace(
+                    "/",
+                    "__",
+                )
+                .replace(
+                    ".txt",
+                    "",
+                )
+            )
+
             documentos.append(
                 {
                     "id": (
-                        f"{ruta.stem}"
+                        f"{identificador}"
                         f"-{numero:04d}"
                     ),
-                    "contenido": contenido,
+                    "contenido": (
+                        contenido
+                    ),
                     "metadata": {
-                        "source": nombre_archivo,
-                        "chunk_type": tipo,
-                        "chunk_number": numero,
+                        "source": fuente,
+                        "category": (
+                            categoria
+                        ),
+                        "topic": tema,
+                        "chunk_number": (
+                            numero
+                        ),
+                        "content_role": (
+                            detectar_rol(
+                                contenido
+                            )
+                        ),
+                        "section": (
+                            extraer_seccion(
+                                contenido
+                            )
+                        ),
                     },
                 }
             )
@@ -162,33 +338,49 @@ def crear_embedding_function():
     return (
         embedding_functions
         .SentenceTransformerEmbeddingFunction(
-            model_name=MODELO_EMBEDDINGS
+            model_name=(
+                MODELO_EMBEDDINGS
+            )
         )
     )
 
 
 def reconstruir_base():
-    documentos = cargar_documentos()
+    documentos = (
+        cargar_documentos()
+    )
 
     if not documentos:
+        print()
         print(
-            "No se encontraron documentos "
-            "para indexar."
+            "No se encontraron "
+            "documentos para indexar."
         )
+
         return
 
-    cliente = chromadb.PersistentClient(
-        path=str(RUTA_CHROMA)
+    cliente = (
+        chromadb.PersistentClient(
+            path=str(
+                RUTA_CHROMA
+            )
+        )
     )
 
     colecciones = [
         coleccion.name
-        for coleccion in cliente.list_collections()
+        for coleccion
+        in cliente.list_collections()
     ]
 
-    if NOMBRE_COLECCION in colecciones:
+    if (
+        NOMBRE_COLECCION
+        in colecciones
+    ):
+        print()
         print(
-            "Eliminando colección anterior:",
+            "Eliminando colección "
+            "anterior:",
             NOMBRE_COLECCION,
         )
 
@@ -196,41 +388,60 @@ def reconstruir_base():
             NOMBRE_COLECCION
         )
 
-    embedding_fn = (
+    embedding_function = (
         crear_embedding_function()
     )
 
-    coleccion = cliente.create_collection(
-        name=NOMBRE_COLECCION,
-        embedding_function=embedding_fn,
-        metadata={
-            "hnsw:space": "cosine",
-        },
+    coleccion = (
+        cliente.create_collection(
+            name=(
+                NOMBRE_COLECCION
+            ),
+            embedding_function=(
+                embedding_function
+            ),
+            metadata={
+                "hnsw:space": (
+                    "cosine"
+                )
+            },
+        )
     )
 
     coleccion.add(
         ids=[
             item["id"]
-            for item in documentos
+            for item
+            in documentos
         ],
         documents=[
             item["contenido"]
-            for item in documentos
+            for item
+            in documentos
         ],
         metadatas=[
             item["metadata"]
-            for item in documentos
+            for item
+            in documentos
         ],
     )
 
     print()
     print(
-        "Base vectorial generada correctamente."
+        "Base vectorial "
+        "generada correctamente."
     )
 
     print(
         "Colección:",
         NOMBRE_COLECCION,
+    )
+
+    print(
+        "Archivos:",
+        len(
+            buscar_archivos()
+        ),
     )
 
     print(

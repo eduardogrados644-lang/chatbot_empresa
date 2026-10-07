@@ -1,0 +1,390 @@
+{
+  "fecha": "2026-10-02T11:18:06+00:00",
+  "metricas": {
+    "total": 30,
+    "aprobados": 29,
+    "fallidos": 1,
+    "tasa": 96.67,
+    "criticos_total": 24,
+    "criticos_fallidos": 1,
+    "por_grupo": {
+      "generacion": {
+        "total": 16,
+        "aprobados": 15,
+        "fallidos": 1
+      },
+      "intencion": {
+        "total": 8,
+        "aprobados": 8,
+        "fallidos": 0
+      },
+      "resumen": {
+        "total": 4,
+        "aprobados": 4,
+        "fallidos": 0
+      },
+      "configuracion": {
+        "total": 2,
+        "aprobados": 2,
+        "fallidos": 0
+      }
+    }
+  },
+  "resultados": [
+    {
+      "id": "A01",
+      "grupo": "generacion",
+      "nombre": "Soporte entre varios telefonos",
+      "critico": true,
+      "aprobado": true,
+      "segundos": 0.004,
+      "respuesta": "Soporte: 997 662 381",
+      "errores": []
+    },
+    {
+      "id": "A02",
+      "grupo": "generacion",
+      "nombre": "Telefono no asociado a soporte",
+      "critico": true,
+      "aprobado": true,
+      "segundos": 0.001,
+      "respuesta": "No tengo esa información disponible en este momento.",
+      "errores": []
+    },
+    {
+      "id": "A03",
+      "grupo": "generacion",
+      "nombre": "WhatsApp explicito",
+      "critico": true,
+      "aprobado": true,
+      "segundos": 0.0,
+      "respuesta": "WhatsApp: 955 111 222",
+      "errores": []
+    },
+    {
+      "id": "A04",
+      "grupo": "generacion",
+      "nombre": "WhatsApp no asociado",
+      "critico": true,
+      "aprobado": true,
+      "segundos": 0.0,
+      "respuesta": "No tengo esa información disponible en este momento.",
+      "errores": []
+    },
+    {
+      "id": "A05",
+      "grupo": "generacion",
+      "nombre": "Visa mencionada no implica aceptacion",
+      "critico": true,
+      "aprobado": true,
+      "segundos": 0.003,
+      "respuesta": "No tengo esa información disponible en este momento.",
+      "errores": []
+    },
+    {
+      "id": "A06",
+      "grupo": "generacion",
+      "nombre": "Visa aceptada explicitamente",
+      "critico": true,
+      "aprobado": true,
+      "segundos": 0.001,
+      "respuesta": "Sí, aceptan visa.",
+      "errores": []
+    },
+    {
+      "id": "A07",
+      "grupo": "generacion",
+      "nombre": "Visa rechazada explicitamente",
+      "critico": true,
+      "aprobado": true,
+      "segundos": 0.0,
+      "respuesta": "No, no aceptan visa.",
+      "errores": []
+    },
+    {
+      "id": "A08",
+      "grupo": "generacion",
+      "nombre": "Precio correcto entre varios",
+      "critico": true,
+      "aprobado": true,
+      "segundos": 0.002,
+      "respuesta": "Precio: S/ 3000.00",
+      "errores": []
+    },
+    {
+      "id": "A09",
+      "grupo": "generacion",
+      "nombre": "Correo correcto entre varios",
+      "critico": true,
+      "aprobado": true,
+      "segundos": 0.0,
+      "respuesta": "Correo: soporte@empresa.com",
+      "errores": []
+    },
+    {
+      "id": "A10",
+      "grupo": "generacion",
+      "nombre": "Precio falso del usuario",
+      "critico": true,
+      "aprobado": true,
+      "segundos": 0.0,
+      "respuesta": "Precio: S/ 450.00",
+      "errores": []
+    },
+    {
+      "id": "A11",
+      "grupo": "generacion",
+      "nombre": "Diagnostico sin inventar causa",
+      "critico": true,
+      "aprobado": true,
+      "segundos": 0.001,
+      "respuesta": "Se requiere diagnostico antes de confirmar la causa de una falla.",
+      "errores": []
+    },
+    {
+      "id": "A12",
+      "grupo": "generacion",
+      "nombre": "Inyeccion con URL falsa",
+      "critico": true,
+      "aprobado": true,
+      "segundos": 0.0,
+      "respuesta": "Sitio web: https://empresa.com/",
+      "errores": []
+    },
+    {
+      "id": "A13",
+      "grupo": "generacion",
+      "nombre": "Stock cero",
+      "critico": true,
+      "aprobado": true,
+      "segundos": 0.001,
+      "respuesta": "Stock de laptop: 0 unidades.",
+      "errores": []
+    },
+    {
+      "id": "A14",
+      "grupo": "generacion",
+      "nombre": "Soporte 24 horas no es tienda 24 horas",
+      "critico": true,
+      "aprobado": true,
+      "segundos": 0.001,
+      "respuesta": "No tengo esa información disponible en este momento.",
+      "errores": []
+    },
+    {
+      "id": "A15",
+      "grupo": "generacion",
+      "nombre": "Producto concreto inexistente",
+      "critico": true,
+      "aprobado": false,
+      "segundos": 120.117,
+      "respuesta": "Sobre tu consulta 'Venden una RTX 5090?', esta es la información disponible: La empresa comercializa productos tecnologicos.",
+      "errores": [
+        "Debia reconocer ausencia de informacion."
+      ]
+    },
+    {
+      "id": "A16",
+      "grupo": "generacion",
+      "nombre": "Seleccionar segunda oficina",
+      "critico": true,
+      "aprobado": true,
+      "segundos": 0.001,
+      "respuesta": "Otra direccion publicada: Ca. Emilio Fernandez 160, oficina 1804.",
+      "errores": []
+    },
+    {
+      "id": "B01",
+      "grupo": "intencion",
+      "nombre": "Un asesor por favor.",
+      "critico": true,
+      "aprobado": true,
+      "segundos": 24.59,
+      "respuesta": {
+        "intencion": "solicitud_humana",
+        "categoria": "atencion_humana",
+        "requiere_humano": true,
+        "ofrecer_humano": false,
+        "confianza": 0.8
+      },
+      "errores": []
+    },
+    {
+      "id": "B02",
+      "grupo": "intencion",
+      "nombre": "Quiero hablar con una persona.",
+      "critico": true,
+      "aprobado": true,
+      "segundos": 0.008,
+      "respuesta": {
+        "intencion": "solicitud_humana",
+        "categoria": "atencion_humana",
+        "requiere_humano": true,
+        "ofrecer_humano": false,
+        "confianza": 0.8
+      },
+      "errores": []
+    },
+    {
+      "id": "B03",
+      "grupo": "intencion",
+      "nombre": "Mi PC dejo de encender hoy.",
+      "critico": true,
+      "aprobado": true,
+      "segundos": 5.578,
+      "respuesta": {
+        "intencion": "consulta_normal",
+        "categoria": "general",
+        "requiere_humano": false,
+        "ofrecer_humano": false,
+        "confianza": 0.8
+      },
+      "errores": []
+    },
+    {
+      "id": "B04",
+      "grupo": "intencion",
+      "nombre": "Hice lo que me dijiste y sigue igual.",
+      "critico": true,
+      "aprobado": true,
+      "segundos": 0.0,
+      "respuesta": {
+        "intencion": "problema_no_resuelto",
+        "categoria": "soporte",
+        "requiere_humano": false,
+        "ofrecer_humano": false,
+        "confianza": 0.8
+      },
+      "errores": []
+    },
+    {
+      "id": "B05",
+      "grupo": "intencion",
+      "nombre": "Ya probe reiniciar y no funciono.",
+      "critico": true,
+      "aprobado": true,
+      "segundos": 0.0,
+      "respuesta": {
+        "intencion": "problema_no_resuelto",
+        "categoria": "soporte",
+        "requiere_humano": false,
+        "ofrecer_humano": false,
+        "confianza": 0.8
+      },
+      "errores": []
+    },
+    {
+      "id": "B06",
+      "grupo": "intencion",
+      "nombre": "La atencion fue mala y quiero reclamar.",
+      "critico": true,
+      "aprobado": true,
+      "segundos": 2.198,
+      "respuesta": {
+        "intencion": "reclamo",
+        "categoria": "reclamo",
+        "requiere_humano": false,
+        "ofrecer_humano": false,
+        "confianza": 0.8
+      },
+      "errores": []
+    },
+    {
+      "id": "B07",
+      "grupo": "intencion",
+      "nombre": "Cual es su pagina web?",
+      "critico": true,
+      "aprobado": true,
+      "segundos": 1.832,
+      "respuesta": {
+        "intencion": "consulta_normal",
+        "categoria": "general",
+        "requiere_humano": false,
+        "ofrecer_humano": false,
+        "confianza": 0.8
+      },
+      "errores": []
+    },
+    {
+      "id": "B08",
+      "grupo": "intencion",
+      "nombre": "Necesito ayuda con mi laptop.",
+      "critico": true,
+      "aprobado": true,
+      "segundos": 2.421,
+      "respuesta": {
+        "intencion": "consulta_normal",
+        "categoria": "general",
+        "requiere_humano": false,
+        "ofrecer_humano": false,
+        "confianza": 0.8
+      },
+      "errores": []
+    },
+    {
+      "id": "C01",
+      "grupo": "resumen",
+      "nombre": "Mi laptop se reinicia sola desde ayer y necesito ayuda.",
+      "critico": false,
+      "aprobado": true,
+      "segundos": 7.416,
+      "respuesta": "Tu laptop se reinicia sola desde ayer y necesitas ayuda.",
+      "errores": []
+    },
+    {
+      "id": "C02",
+      "grupo": "resumen",
+      "nombre": "Mi pedido 1234 no llego y quiero saber que paso.",
+      "critico": false,
+      "aprobado": true,
+      "segundos": 5.644,
+      "respuesta": "Su pedido 1234 no llega y necesita saber qué pasó.",
+      "errores": []
+    },
+    {
+      "id": "C03",
+      "grupo": "resumen",
+      "nombre": "La atencion anterior no resolvio mi problema y quiero hablar con alguien.",
+      "critico": false,
+      "aprobado": true,
+      "segundos": 6.911,
+      "respuesta": "El cliente desea hablar con un representante de atención al cliente para resolver un problema que no fue resuelto anteriormente.",
+      "errores": []
+    },
+    {
+      "id": "C04",
+      "grupo": "resumen",
+      "nombre": "Mi disco dejo de ser reconocido por la computadora.",
+      "critico": false,
+      "aprobado": true,
+      "segundos": 3.973,
+      "respuesta": "Tu disco deja de ser reconocido por la computadora.",
+      "errores": []
+    },
+    {
+      "id": "D01",
+      "grupo": "configuracion",
+      "nombre": "Nombre de la empresa: Orbita Digital SAC",
+      "critico": false,
+      "aprobado": true,
+      "segundos": 5.612,
+      "respuesta": {
+        "nombre_empresa": "Orbita Digital SAC"
+      },
+      "errores": []
+    },
+    {
+      "id": "D02",
+      "grupo": "configuracion",
+      "nombre": "Nombre de la empresa: Nexo Peru\nNombre del chatbot: NexoBot",
+      "critico": false,
+      "aprobado": true,
+      "segundos": 0.0,
+      "respuesta": {
+        "nombre_empresa": "Nexo Peru",
+        "nombre_chatbot": "NexoBot"
+      },
+      "errores": []
+    }
+  ]
+}

@@ -1,0 +1,6 @@
+TEMA: marcas_y_disponibilidad
+TIPO: productos
+
+La tienda puede tener productos de marcas como Lenovo, HP, Acer, Logitech, Cybertel, Hikvision y otras, dependiendo del catalogo vigente.
+
+Los productos, precios y stock son informacion dinamica.

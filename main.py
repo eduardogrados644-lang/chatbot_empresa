@@ -1,8 +1,23 @@
-from sincronizador import sincronizar_sistema
+from sincronizador import sincronizar
+
+
+def preparar_rag():
+    from servicios.rag import consultar_rag
+
+    print()
+    print("Inicializando buscador...")
+
+    consultar_rag(
+        "informacion general de la empresa"
+    )
+
+    print("Buscador listo.")
 
 
 def iniciar_chatbot():
-    resultado = sincronizar_sistema()
+    sincronizar()
+
+    preparar_rag()
 
     from chatbot import procesar_mensaje
     from config import (
@@ -12,11 +27,7 @@ def iniciar_chatbot():
         NOMBRE_EMPRESA,
     )
 
-    if resultado["cambio_detectado"]:
-        print(
-            "Información empresarial actualizada."
-        )
-
+    print()
     print(
         f"=== {NOMBRE_CHATBOT.upper()} "
         f"| {NOMBRE_EMPRESA.upper()} ==="
@@ -31,10 +42,19 @@ def iniciar_chatbot():
 
     print()
 
-    while True:
-        mensaje = input("Tú: ")
+    comando_salir = (
+        str(COMANDO_SALIR)
+        .strip()
+        .lower()
+    )
 
-        if mensaje.lower() == COMANDO_SALIR:
+    while True:
+        mensaje = input("Tú: ").strip()
+
+        if not mensaje:
+            continue
+
+        if mensaje.lower() == comando_salir:
             print(
                 f"{NOMBRE_CHATBOT}: Hasta luego."
             )

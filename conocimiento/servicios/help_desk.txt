@@ -1,0 +1,5 @@
+TEMA: help_desk
+TIPO: servicio
+
+HELP DESK
+La empresa ofrece servicios Help Desk para organizar el flujo de trabajo de soporte, gestionar colas, alertas y escalamientos.
