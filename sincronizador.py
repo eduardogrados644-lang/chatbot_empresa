@@ -1,12 +1,23 @@
+import base64
 import hashlib
 import json
+import os
 import shutil
+import tempfile
 from datetime import UTC, datetime
 from pathlib import Path
 
+from cache import limpiar_cache
 from detector_conflictos import detectar_conflictos
-from generar_embeddings import reconstruir_base
-from servicios.rag_real import recargar_rag
+from generar_embeddings import preparar_base
+from servicios.rag_real import obtener_coleccion, recargar_rag
+from servicios.versionado_rag import (
+    RUTA_MANIFIESTO,
+    bloqueo_sincronizacion,
+    leer_coleccion_activa,
+    publicar_coleccion_activa,
+    restaurar_coleccion_anterior,
+)
 
 RUTA_BASE = Path(__file__).resolve().parent
 
@@ -37,6 +48,8 @@ RUTA_HISTORIAL = (
 
 VERSION_ESTADO = 8
 MAX_VERSIONES_HISTORIAL = 20
+RUTA_TRANSACCION = RUTA_DATOS / ".sincronizacion_pendiente.json"
+RUTA_SNAPSHOT_RESERVA = RUTA_DATOS / "conocimiento_aceptado.resguardo"
 
 
 def obtener_fecha_utc():
@@ -129,62 +142,256 @@ def crear_estado(archivos):
     }
 
 
+def _guardar_json_atomico(ruta, datos):
+    ruta.parent.mkdir(parents=True, exist_ok=True)
+    temporal = None
+    try:
+        descriptor, temporal = tempfile.mkstemp(
+            prefix=".sincronizacion_", suffix=".tmp", dir=str(ruta.parent)
+        )
+        with os.fdopen(descriptor, "w", encoding="utf-8") as archivo:
+            json.dump(datos, archivo, ensure_ascii=False, indent=2)
+            archivo.flush()
+            os.fsync(archivo.fileno())
+        os.replace(temporal, ruta)
+    finally:
+        if temporal is not None and os.path.exists(temporal):
+            os.unlink(temporal)
+
+
+def _guardar_bytes_atomico(ruta, contenido):
+    ruta.parent.mkdir(parents=True, exist_ok=True)
+    temporal = None
+    try:
+        descriptor, temporal = tempfile.mkstemp(
+            prefix=".estado_anterior_", suffix=".tmp", dir=str(ruta.parent)
+        )
+        with os.fdopen(descriptor, "wb") as archivo:
+            archivo.write(contenido)
+            archivo.flush()
+            os.fsync(archivo.fileno())
+        os.replace(temporal, ruta)
+    finally:
+        if temporal is not None and os.path.exists(temporal):
+            os.unlink(temporal)
+
+
+def preparar_snapshot_actual():
+    RUTA_DATOS.mkdir(parents=True, exist_ok=True)
+    ruta = Path(tempfile.mkdtemp(prefix=".snapshot_nuevo_", dir=RUTA_DATOS))
+    preparado = False
+    try:
+        for archivo in buscar_archivos():
+            copiar_archivo(archivo, ruta / archivo.relative_to(RUTA_CONOCIMIENTO))
+        preparado = True
+    finally:
+        if not preparado:
+            shutil.rmtree(ruta)
+    return ruta
+
+
+def publicar_snapshot_preparado(ruta_preparada):
+    if RUTA_SNAPSHOT_RESERVA.exists():
+        raise RuntimeError("Hay un respaldo de snapshot pendiente de recuperar.")
+    if RUTA_SNAPSHOT.exists():
+        os.replace(RUTA_SNAPSHOT, RUTA_SNAPSHOT_RESERVA)
+    os.replace(ruta_preparada, RUTA_SNAPSHOT)
+
+
+def _obtener_estado_anterior(datos):
+    """Recupera los bytes exactos del estado, incluso con CRLF en Windows."""
+    if "estado_anterior_base64" in datos:
+        contenido = datos["estado_anterior_base64"]
+        if contenido is None:
+            return None
+        if not isinstance(contenido, str):
+            raise TypeError("El estado anterior codificado debe ser texto.")
+        try:
+            return base64.b64decode(contenido, validate=True)
+        except ValueError as error:
+            raise ValueError("El respaldo del estado anterior está dañado.") from error
+
+    # Compatibilidad con diarios creados por la versión anterior.
+    contenido = datos.get("estado_anterior")
+    if contenido is None:
+        return None
+    if not isinstance(contenido, str):
+        raise TypeError("El estado anterior debe ser texto.")
+    return contenido.encode("utf-8")
+
+
+def _restaurar_transaccion(datos):
+    """Recupera el estado previo, incluso tras un corte durante el commit."""
+    estado_anterior = _obtener_estado_anterior(datos)
+    restaurar_coleccion_anterior(
+        datos["coleccion_anterior"], datos["habia_manifiesto"]
+    )
+    recargar_rag()
+
+    if datos["habia_snapshot"]:
+        if RUTA_SNAPSHOT_RESERVA.exists():
+            if RUTA_SNAPSHOT.exists():
+                shutil.rmtree(RUTA_SNAPSHOT)
+            os.replace(RUTA_SNAPSHOT_RESERVA, RUTA_SNAPSHOT)
+        elif not RUTA_SNAPSHOT.exists():
+            raise RuntimeError("Faltan ambos snapshots; requiere reparación manual.")
+    elif RUTA_SNAPSHOT.exists():
+        shutil.rmtree(RUTA_SNAPSHOT)
+
+    if estado_anterior is None:
+        RUTA_ESTADO.unlink(missing_ok=True)
+    else:
+        _guardar_bytes_atomico(RUTA_ESTADO, estado_anterior)
+    RUTA_TRANSACCION.unlink()
+
+
+def _recuperar_si_hay_transaccion():
+    if not RUTA_TRANSACCION.exists():
+        if RUTA_SNAPSHOT_RESERVA.exists():
+            raise RuntimeError(
+                "Quedó un snapshot de resguardo sin transacción. "
+                "No se eliminará automáticamente."
+            )
+        return
+
+    try:
+        with RUTA_TRANSACCION.open("r", encoding="utf-8") as archivo:
+            datos = json.load(archivo)
+    except (OSError, UnicodeError, json.JSONDecodeError) as error:
+        raise RuntimeError("El registro de sincronización está dañado.") from error
+
+    if not isinstance(datos, dict) or datos.get("version") != 1:
+        raise RuntimeError("Registro de sincronización no reconocido.")
+    if datos.get("completada") is True:
+        if RUTA_SNAPSHOT_RESERVA.exists():
+            ruta = RUTA_HISTORIAL / obtener_id_version()
+            ruta.mkdir(parents=True, exist_ok=True)
+            os.replace(
+                RUTA_SNAPSHOT_RESERVA, ruta / "snapshot_completo_anterior"
+            )
+        RUTA_TRANSACCION.unlink()
+        return
+
+    _restaurar_transaccion(datos)
+    print("Se recuperó una sincronización interrumpida.")
+
+
+def verificar_snapshot(ruta_snapshot, archivos_esperados):
+    """Comprueba que la copia contiene exactamente los archivos aprobados."""
+    encontrados = {}
+    for archivo in ruta_snapshot.rglob("*.txt"):
+        if archivo.is_file():
+            relativa = archivo.relative_to(ruta_snapshot).as_posix()
+            encontrados[relativa] = calcular_hash(archivo)
+
+    esperados = {
+        ruta: registro["hash"]
+        for ruta, registro in archivos_esperados.items()
+    }
+    if encontrados != esperados:
+        raise RuntimeError(
+            "El snapshot no coincide con el estado de conocimiento esperado. "
+            "No se actualizará el RAG."
+        )
+
+
+def _publicar_cambios_seguro(actuales, nombre_nuevo, ruta_respaldo=None):
+    """Publica snapshot, estado y colección con diario de recuperación."""
+    if RUTA_TRANSACCION.exists() or RUTA_SNAPSHOT_RESERVA.exists():
+        raise RuntimeError("Hay una sincronización anterior sin resolver.")
+
+    anterior = leer_coleccion_activa()
+    preparado = preparar_snapshot_actual()
+    verificado = False
+    try:
+        verificar_snapshot(preparado, actuales)
+        verificado = True
+    finally:
+        if not verificado:
+            shutil.rmtree(preparado)
+    publicado = False
+    transaccion_iniciada = False
+    try:
+        # La invalidación fallida no puede dejar activa información nueva.
+        limpiar_cache()
+        diario = {
+            "version": 1,
+            "completada": False,
+            "coleccion_anterior": anterior,
+            "habia_manifiesto": RUTA_MANIFIESTO.exists(),
+            "habia_snapshot": RUTA_SNAPSHOT.exists(),
+            "estado_anterior_base64": (
+                base64.b64encode(RUTA_ESTADO.read_bytes()).decode("ascii")
+                if RUTA_ESTADO.exists() else None
+            ),
+        }
+        _guardar_json_atomico(RUTA_TRANSACCION, diario)
+        transaccion_iniciada = True
+        publicar_snapshot_preparado(preparado)
+        guardar_estado(actuales)
+        publicar_coleccion_activa(nombre_nuevo)
+        recargar_rag()
+        coleccion_activa = obtener_coleccion()
+        if (
+            coleccion_activa is None
+            or coleccion_activa.name != nombre_nuevo
+            or coleccion_activa.count() < 1
+        ):
+            raise RuntimeError("La colección nueva no pudo verificarse desde el RAG.")
+        diario["completada"] = True
+        _guardar_json_atomico(RUTA_TRANSACCION, diario)
+        publicado = True
+
+        if RUTA_SNAPSHOT_RESERVA.exists():
+            if ruta_respaldo is None:
+                ruta_respaldo = RUTA_HISTORIAL / obtener_id_version()
+                ruta_respaldo.mkdir(parents=True, exist_ok=True)
+            os.replace(
+                RUTA_SNAPSHOT_RESERVA,
+                ruta_respaldo / "snapshot_completo_anterior",
+            )
+        RUTA_TRANSACCION.unlink()
+    finally:
+        try:
+            if transaccion_iniciada and not publicado:
+                _recuperar_si_hay_transaccion()
+        finally:
+            if preparado.exists():
+                shutil.rmtree(preparado)
+
+
 def guardar_estado(archivos):
-    RUTA_DATOS.mkdir(
-        parents=True,
-        exist_ok=True,
-    )
-
-    estado = crear_estado(
-        archivos
-    )
-
-    RUTA_ESTADO.write_text(
-        json.dumps(
-            estado,
-            ensure_ascii=False,
-            indent=2,
-        ),
-        encoding="utf-8",
-    )
+    _guardar_json_atomico(RUTA_ESTADO, crear_estado(archivos))
 
 
 def cargar_estado():
     if not RUTA_ESTADO.exists():
         return None
-
     try:
-        contenido = (
-            RUTA_ESTADO.read_text(
-                encoding="utf-8"
-            )
-        )
+        with RUTA_ESTADO.open("r", encoding="utf-8") as archivo:
+            estado = json.load(archivo)
+    except (json.JSONDecodeError, UnicodeError) as error:
+        raise ValueError(
+            "estado_conocimiento.json está dañado; se conservó sin cambios."
+        ) from error
 
-        estado = json.loads(
-            contenido
-        )
-
-    except (
-        json.JSONDecodeError,
-        OSError,
+    if not isinstance(estado, dict) or not isinstance(
+        estado.get("archivos"), dict
     ):
-        return None
+        raise TypeError("El estado de conocimiento tiene una estructura inválida.")
 
-    if not isinstance(
-        estado,
-        dict,
-    ):
-        return None
-
-    archivos = estado.get(
-        "archivos"
-    )
-
-    if not isinstance(
-        archivos,
-        dict,
-    ):
-        return None
+    for ruta, registro in estado["archivos"].items():
+        partes = Path(ruta).parts if isinstance(ruta, str) else ()
+        if (
+            not partes
+            or ruta.startswith(("/", "\\"))
+            or "\\" in ruta
+            or ":" in ruta
+            or ".." in partes
+            or not isinstance(registro, dict)
+            or not isinstance(registro.get("hash"), str)
+        ):
+            raise ValueError("Estado de conocimiento con rutas o hashes inválidos.")
 
     return estado
 
@@ -270,37 +477,40 @@ def copiar_archivo(
 
 
 def crear_snapshot_actual():
-    if RUTA_SNAPSHOT.exists():
-        shutil.rmtree(
-            RUTA_SNAPSHOT
-        )
-
-    RUTA_SNAPSHOT.mkdir(
-        parents=True,
-        exist_ok=True,
-    )
-
-    for ruta in buscar_archivos():
-        relativa = (
-            ruta.relative_to(
-                RUTA_CONOCIMIENTO
+    """Actualización manual protegida; preferir sincronizar()."""
+    preparado = preparar_snapshot_actual()
+    reemplazado = False
+    completado = False
+    try:
+        publicar_snapshot_preparado(preparado)
+        reemplazado = True
+        if RUTA_SNAPSHOT_RESERVA.exists():
+            historial = RUTA_HISTORIAL / obtener_id_version()
+            historial.mkdir(parents=True, exist_ok=True)
+            os.replace(
+                RUTA_SNAPSHOT_RESERVA,
+                historial / "snapshot_completo_anterior",
             )
-        )
-
-        destino = (
-            RUTA_SNAPSHOT
-            / relativa
-        )
-
-        copiar_archivo(
-            ruta,
-            destino,
-        )
+        completado = True
+    finally:
+        try:
+            if not completado and RUTA_SNAPSHOT_RESERVA.exists():
+                if reemplazado and RUTA_SNAPSHOT.exists():
+                    shutil.rmtree(RUTA_SNAPSHOT)
+                os.replace(RUTA_SNAPSHOT_RESERVA, RUTA_SNAPSHOT)
+        finally:
+            if preparado.exists():
+                shutil.rmtree(preparado)
 
 
 def asegurar_snapshot():
     if RUTA_SNAPSHOT.exists():
         return
+    if RUTA_ESTADO.exists():
+        raise RuntimeError(
+            "Falta el snapshot aceptado. No se puede reconstruir a partir "
+            "de documentos sin aprobar."
+        )
 
     print()
     print(
@@ -1285,223 +1495,80 @@ def cancelar_y_restaurar(
 
 
 def sincronizar():
-    print(
-        "Analizando conocimiento..."
-    )
+    """Sincroniza sin destruir la colección RAG activa.
 
-    actuales = (
-        analizar_conocimiento_actual()
-    )
+    No elimina documentos del directorio conocimiento si falla la indexación.
+    """
+    with bloqueo_sincronizacion():
+        _recuperar_si_hay_transaccion()
+        print("Analizando conocimiento...")
+        actuales = analizar_conocimiento_actual()
+        print("Archivos actuales:", len(actuales))
+        estado = cargar_estado()
 
-    print(
-        "Archivos actuales:",
-        len(actuales),
-    )
+        if estado is None:
+            if RUTA_SNAPSHOT.exists():
+                raise RuntimeError(
+                    "Existe un snapshot, pero falta el estado. "
+                    "Se requiere revisar el respaldo antes de inicializar."
+                )
+            print("Primera sincronización: generando índice inicial seguro.")
+            nombre = preparar_base()
+            _publicar_cambios_seguro(actuales, nombre)
+            print("Conocimiento inicial indexado y activado.")
+            return
 
-    estado = cargar_estado()
+        asegurar_snapshot()
+        anteriores = estado["archivos"]
+        verificar_snapshot(RUTA_SNAPSHOT, anteriores)
+        cambios_originales = comparar_estados(anteriores, actuales)
+        mostrar_cambios(cambios_originales)
+        if not hay_cambios(cambios_originales):
+            return
 
-    if estado is None:
-        print()
-        print(
-            "No existe un estado anterior "
-            "compatible."
+        if not resolver_conflictos(cambios_originales):
+            cancelar_y_restaurar(cambios_originales)
+            return
+
+        actuales = analizar_conocimiento_actual()
+        cambios = comparar_estados(anteriores, actuales)
+        print("CAMBIOS FINALES A APLICAR")
+        mostrar_cambios(cambios)
+        if not confirmar_nuevos(cambios):
+            cancelar_y_restaurar(cambios)
+            return
+        if not revisar_modificaciones(cambios):
+            cancelar_y_restaurar(cambios)
+            return
+        if not confirmar_eliminaciones(cambios):
+            cancelar_y_restaurar(cambios)
+            return
+
+        # Primero validar el índice provisional. La colección anterior permanece.
+        nombre = preparar_base()
+        ruta_backup = crear_backup_version(cambios)
+        actuales_actualizados = analizar_conocimiento_actual()
+        if actuales_actualizados != actuales:
+            raise RuntimeError(
+                "Los documentos cambiaron durante la preparación. "
+                "No se activó el índice nuevo."
+            )
+
+        _publicar_cambios_seguro(
+            actuales_actualizados, nombre, ruta_respaldo=ruta_backup
         )
+        try:
+            limpiar_historial()
+        except OSError as error:
+            # La sincronización sí concluyó; fallar aquí induciría un reintento.
+            print("Aviso: no se pudo limpiar el historial:", error)
 
-        print(
-            "Se registrará el conocimiento "
-            "actual como punto inicial."
-        )
-
-        guardar_estado(
-            actuales
-        )
-
-        crear_snapshot_actual()
-
-        print()
-        print(
-            "Estado inicial creado."
-        )
-
-        print(
-            "Snapshot inicial creado."
-        )
-
-        return
-
-    asegurar_snapshot()
-
-    anteriores = estado[
-        "archivos"
-    ]
-
-    cambios_originales = (
-        comparar_estados(
-            anteriores,
-            actuales,
-        )
-    )
-
-    mostrar_cambios(
-        cambios_originales
-    )
-
-    if not hay_cambios(
-        cambios_originales
-    ):
-        return
-
-    conflictos_ok = (
-        resolver_conflictos(
-            cambios_originales
-        )
-    )
-
-    if not conflictos_ok:
-        cancelar_y_restaurar(
-            cambios_originales
-        )
-
-        return
-
-    actuales = (
-        analizar_conocimiento_actual()
-    )
-
-    cambios = comparar_estados(
-        anteriores,
-        actuales,
-    )
-
-    print()
-    print(
-        "=" * 65
-    )
-
-    print(
-        "CAMBIOS FINALES A APLICAR"
-    )
-
-    print(
-        "=" * 65
-    )
-
-    mostrar_cambios(
-        cambios
-    )
-
-    if not confirmar_nuevos(
-        cambios
-    ):
-        cancelar_y_restaurar(
-            cambios
-        )
-
-        return
-
-    if not revisar_modificaciones(
-        cambios
-    ):
-        cancelar_y_restaurar(
-            cambios
-        )
-
-        return
-
-    if not confirmar_eliminaciones(
-        cambios
-    ):
-        cancelar_y_restaurar(
-            cambios
-        )
-
-        return
-
-    print()
-    print(
-        "Creando respaldo de "
-        "la versión anterior..."
-    )
-
-    ruta_backup = (
-        crear_backup_version(
-            cambios
-        )
-    )
-
-    limpiar_historial()
-
-    print(
-        "Backup creado en:"
-    )
-
-    print(
-        ruta_backup
-    )
-
-    print()
-    print(
-        "Regenerando base vectorial..."
-    )
-
-    reconstruir_base()
-
-    recargar_rag()
-
-    actuales_actualizados = (
-        analizar_conocimiento_actual()
-    )
-
-    guardar_estado(
-        actuales_actualizados
-    )
-
-    crear_snapshot_actual()
-
-    print()
-    print(
-        "=" * 65
-    )
-
-    print(
-        "SINCRONIZACIÓN COMPLETADA"
-    )
-
-    print(
-        "=" * 65
-    )
-
-    print(
-        "Información nueva:",
-        len(
-            cambios["nuevos"]
-        ),
-    )
-
-    print(
-        "Información modificada:",
-        len(
-            cambios["modificados"]
-        ),
-    )
-
-    print(
-        "Información retirada:",
-        len(
-            cambios["eliminados"]
-        ),
-    )
-
-    print()
-    print(
-        "Las versiones anteriores "
-        "fueron respaldadas."
-    )
-
-    print(
-        "El RAG ya utiliza el "
-        "conocimiento actualizado."
-    )
+        print("SINCRONIZACIÓN COMPLETADA")
+        print("Colección nueva activa:", nombre)
+        print("Respaldo anterior en:", ruta_backup)
+        print("Nuevos:", len(cambios["nuevos"]))
+        print("Modificados:", len(cambios["modificados"]))
+        print("Retirados:", len(cambios["eliminados"]))
 
 
 if __name__ == "__main__":

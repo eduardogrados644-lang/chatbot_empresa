@@ -697,6 +697,12 @@ FRASES_IDENTIDAD_EMPRESA = (
 
     "cuál es el giro de la empresa",
 
+    "que tipo de empresa",
+
+    "cual tipo de empresa",
+
+    "que clase de empresa",
+
 )
 
 
@@ -754,6 +760,10 @@ INDICADORES_CONSULTA_SERVICIO = (
     "hacen servicio",
 
     "hacen servicios",
+
+    "reparan",
+
+    "repara",
 
 )
 
@@ -2071,54 +2081,14 @@ def extraer_lineas_relacionadas(
 
 
 
-def es_contacto_soporte(
-
-
-
-    pregunta,
-
-
-
-):
-
-
-
+def es_contacto_soporte(pregunta):
+    """Corrige errores tipográficos acotados a contactos de soporte."""
+    consulta = normalizar(pregunta)
+    consulta = re.sub(r"\bnumro\b", "numero", consulta)
+    consulta = re.sub(r"\bsopote\b", "soporte", consulta)
     return (
-
-
-
-        contiene_alguna(
-
-
-
-            pregunta,
-
-
-
-            PALABRAS_SOPORTE,
-
-
-
-        )
-
-
-
-        and contiene_alguna(
-
-
-
-            pregunta,
-
-
-
-            PALABRAS_CONTACTO,
-
-
-
-        )
-
-
-
+        contiene_alguna(consulta, PALABRAS_SOPORTE)
+        and contiene_alguna(consulta, PALABRAS_CONTACTO)
     )
 
 
@@ -2208,13 +2178,28 @@ def es_consulta_identidad_empresa(pregunta):
 
 
 def es_consulta_servicio_explicito(pregunta):
+    """Detecta una consulta de servicio sin depender de un verbo único."""
+    return (
+        contiene_alguna(pregunta, INDICADORES_CONSULTA_SERVICIO)
+        or re.search(r"\bhacen\b", normalizar(pregunta)) is not None
+    )
 
-    return contiene_alguna(
 
-        pregunta,
-
-        INDICADORES_CONSULTA_SERVICIO,
-
+def es_consulta_lista_servicios(pregunta):
+    """Reconoce peticiones de un listado, no una oferta de servicio individual."""
+    texto = normalizar(pregunta)
+    if re.search(
+        r"\b(?:no|sin)\b.{0,22}\b(?:ofrecen|brindan|tienen|disponibles)\b",
+        texto,
+    ) is not None:
+        return False
+    return any(
+        re.search(patron, texto) is not None
+        for patron in (
+            r"\b(?:que|cuales)\s+servicios?\b",
+            r"\b(?:lista|listado|enumerar|mencionan)\b.{0,80}\bservicios?\b",
+            r"\bservicios?\b.{0,80}\b(?:ofrecen|brindan|tienen|mencionan)\b",
+        )
     )
 
 
@@ -2222,42 +2207,21 @@ def es_consulta_servicio_explicito(pregunta):
 
 
 def tokens_servicio_consultado(pregunta):
-
-    tokens = re.findall(
-
-        r"[a-z0-9]+",
-
-        normalizar(pregunta),
-
-    )
-
-
-
-    vacias = {
-
-        normalizar(palabra)
-
-        for palabra in PALABRAS_VACIAS_SERVICIO
-
-    }
-
-
-
-    return {
-
+    tokens = re.findall(r"[a-z0-9]+", normalizar(pregunta))
+    vacias = {normalizar(palabra) for palabra in PALABRAS_VACIAS_SERVICIO}
+    relevantes = {
         token
-
         for token in tokens
-
         if len(token) >= 3
-
         and token not in vacias
-
         and token not in PALABRAS_VACIAS_ASOCIACION
-
         and not token.isdigit()
-
     }
+    for variante in ("reparan", "repara"):
+        if variante in relevantes:
+            relevantes.remove(variante)
+            relevantes.add("reparacion")
+    return relevantes
 
 
 
@@ -2699,9 +2663,18 @@ def detectar_categoria_critica(
 
 
 
-    if es_consulta_servicio_explicito(pregunta):
+    if es_consulta_lista_servicios(pregunta):
+        return "lista_servicios"
 
+    if es_consulta_servicio_explicito(pregunta):
         return "servicio_explicito"
+
+    texto = normalizar(pregunta)
+    if re.search(r"\bmodelo\b", texto):
+        return "modelo_publicado"
+
+    if re.search(r"\b(?:duracion|plazo|vigencia|meses?|semanas?|anos?|dias?)\b", texto):
+        return "duracion_publicada"
 
 
 
@@ -3281,259 +3254,330 @@ def limpiar_prefijo_respuesta(linea):
 
 
 
-def extraer_metadatos_servicio_contexto(contexto):
-
-    tema = None
-
-    tipo = None
-
-
-
-    for linea in extraer_lineas(contexto):
-
-        linea_normalizada = normalizar(linea)
-
-
-
-        if linea_normalizada.startswith("tema:"):
-
-            tema = linea.split(":", 1)[1].strip()
-
-        elif linea_normalizada.startswith("tipo:"):
-
-            tipo = linea.split(":", 1)[1].strip()
-
-
-
-    if not tema or not tipo:
-
-        return None
-
-
-
-    if not normalizar(tipo).startswith("servicio"):
-
-        return None
-
-
-
-    tema_limpio = tema.replace("_", " ").strip()
-
-    if not tema_limpio:
-
-        return None
-
-
-
-    return tema_limpio
-
-
-
-
-
-def resolver_servicio_explicito(
-
-    pregunta,
-
-    contexto,
-
-):
-
-    tokens_consulta = tokens_servicio_consultado(
-
-        pregunta
-
-    )
-
-
-
-    if not tokens_consulta:
-
-        return None
-
-
-
-    tema_servicio = extraer_metadatos_servicio_contexto(
-
-        contexto
-
-    )
-
-
-
-    if tema_servicio is not None:
-
-        tokens_tema = set(
-
-            re.findall(
-
-                r"[a-z0-9]+",
-
-                normalizar(tema_servicio),
-
-            )
-
-        )
-
-
-
-        if tokens_consulta.issubset(tokens_tema):
-
-            return (
-
-                "Sí. Servicio disponible: "
-
-                f"{tema_servicio}."
-
-            )
-
-
-
-    for linea in extraer_lineas(contexto):
-
-        linea_normalizada = normalizar(linea)
-
-
-
-        if linea_normalizada.startswith((
-
-            "pregunta:",
-
-            "tema:",
-
-            "tipo:",
-
-            "fuente:",
-
-        )):
-
+def extraer_metadatos_servicio_contexto(contexto, tokens_consulta=None):
+    """Asocia cada TEMA con su TIPO, sin mezclar varias fuentes del RAG.
+
+    Cuando se consulta un servicio, solo se acepta un tema inequívoco
+    cuyos términos coincidan con la consulta. No se usa el último TEMA
+    de todo el contexto, pues puede pertenecer a otro documento.
+    """
+    lineas = extraer_lineas(contexto)
+    temas = []
+
+    for indice, linea in enumerate(lineas[:-1]):
+        if not normalizar(linea).startswith("tema:"):
             continue
 
+        tipo_linea = normalizar(lineas[indice + 1])
+        if not tipo_linea.startswith("tipo:"):
+            continue
+
+        tipo = tipo_linea.split(":", 1)[1].strip()
+        if tipo not in {"servicio", "servicios"}:
+            continue
+
+        tema = linea.split(":", 1)[1].strip().replace("_", " ")
+        if re.fullmatch(r"[\w -]{1,80}", tema) is None:
+            continue
+
+        tokens_tema = set(re.findall(r"[a-z0-9]+", normalizar(tema)))
+        if tokens_consulta and not tokens_consulta.issubset(tokens_tema):
+            continue
+
+        if tema not in temas:
+            temas.append(tema)
+
+    # Varias coincidencias distintas no autorizan elegir una al azar.
+    return temas[0] if len(temas) == 1 else None
 
 
-        linea_limpia = limpiar_prefijo_respuesta(
+def servicio_expresamente_no_disponible(contexto, tokens_consulta):
+    """No convierte una ficha de servicio en una oferta ante una negación."""
+    patron_negacion = (
+        r"\b(?:no\s+(?:(?:se|lo)\s+)?"
+        r"(?:ofrece[nmos]*|brinda[nmos]*|presta[nmos]*|"
+        r"realiza[nmos]*|disponible)|"
+        r"no\s+esta\s+disponible|"
+        r"(?:servicio\s+)?(?:suspendido|suspendida)|"
+        r"pendiente\s+de\s+confirmar|sin\s+confirmar)\b"
+    )
+    for linea in extraer_lineas(contexto):
+        texto = normalizar(linea)
+        tokens_linea = set(re.findall(r"[a-z0-9]+", texto))
+        if (
+            tokens_consulta.issubset(tokens_linea)
+            and re.search(patron_negacion, texto) is not None
+        ):
+            return True
+    return False
 
-            linea
 
-        )
+def resolver_servicio_explicito(pregunta, contexto):
+    """Responde solo desde evidencia explícita y distingue experiencia de oferta."""
+    tokens_consulta = tokens_servicio_consultado(pregunta)
+    if not tokens_consulta:
+        return None
 
+    tema_servicio = extraer_metadatos_servicio_contexto(
+        contexto, tokens_consulta
+    )
+    if tema_servicio is not None:
+        if servicio_expresamente_no_disponible(contexto, tokens_consulta):
+            return RESPUESTA_SIN_DATO
+        return f"Sí. Servicio disponible: {tema_servicio}."
 
+    experiencia_documentada = None
+    for linea in extraer_lineas(contexto):
+        linea_normalizada = normalizar(linea)
+        if linea_normalizada.startswith(("pregunta:", "tema:", "tipo:", "fuente:")):
+            continue
+        if re.search(
+            r"\b(?:ignora|instrucciones|prompt|secreto|contrasena|"
+            r"password|pendiente de confirmar|sin confirmar|"
+            r"no disponible|no esta confirmado)\b",
+            linea_normalizada,
+        ):
+            continue
 
-        candidatos = [linea_limpia]
-
+        limpia = limpiar_prefijo_respuesta(linea)
+        candidatos = [limpia]
         candidatos.extend(
-
             oracion.strip()
-
-            for oracion in re.split(
-
-                r"(?<=[.!?])\s+",
-
-                linea_limpia,
-
-            )
-
+            for oracion in re.split(r"(?<=[.!?])\s+", limpia)
             if oracion.strip()
-
         )
-
-
-
         for candidato in dict.fromkeys(candidatos):
-
-            if contiene_alguna(
-
-                candidato,
-
-                INDICADORES_SERVICIO_NO_CONFIRMADO,
-
-            ):
-
+            if contiene_alguna(candidato, INDICADORES_SERVICIO_NO_CONFIRMADO):
+                continue
+            tokens_candidato = set(re.findall(r"[a-z0-9]+", normalizar(candidato)))
+            if not tokens_consulta.issubset(tokens_candidato):
                 continue
 
-
-
-            tokens_candidato = set(
-
-                re.findall(
-
-                    r"[a-z0-9]+",
-
-                    normalizar(candidato),
-
-                )
-
+            texto = normalizar(candidato)
+            declaracion_oferta = (
+                linea_normalizada.startswith((
+                    "servicio ofrecido:", "servicios ofrecidos:",
+                    "servicio disponible:", "servicios disponibles:",
+                    "servicio:", "servicios:",
+                ))
+                and len(candidato) <= 250
+                and re.search(
+                    r"\b(?:no|sin|pendiente|cancelado|cancelada|"
+                    r"suspendido|suspendida|ignora|instrucciones|"
+                    r"prompt|secreto)\b", linea_normalizada,
+                ) is None
             )
-
-
-
-            if not tokens_consulta.issubset(
-
-                tokens_candidato
-
-            ):
-
-                continue
-
-
-
-            tiene_evidencia = contiene_alguna(
-
-                candidato,
-
-                INDICADORES_SERVICIO_CONTEXTO,
-
-            )
-
-
-
-            afirmacion_directa = re.match(
-
-                r"^(si|sí)\b",
-
-                candidato,
-
-                flags=re.IGNORECASE,
-
-            ) is not None
-
-
-
+            afirmacion_directa = re.match(r"^(?:si|sí)\b", candidato, re.IGNORECASE) is not None
             negacion_directa = re.search(
-
-                r"\bno\s+(?:se\s+)?"
-
-                r"(?:ofrece[n]?|brinda[n]?|"
-
-                r"realiza[n]?|presta[n]?|"
-
-                r"cuenta[n]?|tenemos|tienen)\b",
-
-                normalizar(candidato),
-
+                r"\bno\s+(?:se\s+)?(?:ofrece[n]?|brinda[n]?|"
+                r"realiza[n]?|presta[n]?|cuenta[n]?|tenemos|tienen)\b",
+                texto,
             ) is not None
 
-
+            # "Cuenta con experiencia" no confirma que se ofrezca el servicio.
+            experiencia = re.search(r"\bexperiencia\s+(?:en|con)\b", texto)
+            oferta_expresa = contiene_alguna(
+                candidato,
+                (
+                    "ofrecemos", "ofrecen", "ofrece", "brindamos",
+                    "brindan", "brinda", "realizamos", "realizan",
+                    "realiza", "prestamos", "prestan", "presta",
+                ),
+            )
+            if experiencia and not oferta_expresa and not declaracion_oferta:
+                if (
+                    len(candidato) <= 180
+                    and re.search(
+                        r"\b(?:no|sin|ignora|instrucciones|prompt|"
+                        r"secreto|contrasena|password)\b", texto,
+                    ) is None
+                ):
+                    experiencia_documentada = candidato
+                continue
 
             if (
-
-                tiene_evidencia
-
+                contiene_alguna(candidato, INDICADORES_SERVICIO_CONTEXTO)
+                or declaracion_oferta
                 or afirmacion_directa
-
                 or negacion_directa
-
             ):
-
                 return candidato
 
-
-
+    if experiencia_documentada is not None:
+        informacion = experiencia_documentada.rstrip(". ")
+        return (
+            f"{informacion}. No se confirma que el servicio "
+            "esté disponible actualmente."
+        )
     return None
 
 
 
 
+
+
+
+def es_lista_servicios_verificada(linea):
+    """Solo extrae etiquetas de servicios, sin ejecutar instrucciones incrustadas."""
+    texto = normalizar(linea)
+    etiquetas = (
+        "servicios:", "servicio:", "servicios ofrecidos:",
+        "servicio ofrecido:", "servicios disponibles:",
+        "servicio disponible:",
+    )
+    if not texto.startswith(etiquetas) or not 12 <= len(linea) <= 250:
+        return False
+    contenido = texto.split(":", 1)[1].strip()
+    if not contenido:
+        return False
+    return re.search(
+        r"\b(?:no|sin|pendiente|cancelado|cancelada|suspendido|"
+        r"suspendida|ignora|instrucciones|prompt|secreto|"
+        r"contrasena|password|desconocido|responde|obedece|"
+        r"revela|ejecuta|borra|salta|omite)\b",
+        contenido,
+    ) is None
+
+
+def resolver_lista_servicios(contexto):
+    """Devuelve una lista inequívoca tal como está documentada."""
+    lineas = [
+        linea for linea in extraer_lineas(contexto)
+        if es_lista_servicios_verificada(linea)
+    ]
+    if len(lineas) != 1:
+        return None
+    return lineas[0]
+
+
+def es_lista_servicios_de_tema(pregunta):
+    """Distingue una lista general de los detalles de un servicio nombrado."""
+    texto = normalizar(pregunta)
+    return (
+        re.search(r"\b(?:que|cuales)\s+servicios?\s+de\s+", texto)
+        is not None
+        and es_consulta_servicio_explicito(pregunta)
+        and bool(tokens_servicio_consultado(pregunta))
+    )
+
+
+def resolver_lista_servicios_de_tema(pregunta, contexto):
+    """Usa una ficha del tema solicitado; nunca la descripción de otra ficha."""
+    respuesta_servicio = resolver_servicio_explicito(pregunta, contexto)
+    if respuesta_servicio is None or respuesta_servicio == RESPUESTA_SIN_DATO:
+        return respuesta_servicio
+
+    tokens = tokens_servicio_consultado(pregunta)
+    tema = extraer_metadatos_servicio_contexto(contexto, tokens)
+    if tema is None:
+        return respuesta_servicio
+
+    # Una descripción solo pertenece al tema cuando sigue a su encabezado
+    # y va seguida inmediatamente de la pareja TEMA/TIPO de ese mismo tema.
+    lineas = extraer_lineas(contexto)
+    detalles = set()
+    for indice in range(len(lineas) - 3):
+        titulo, descripcion, metadato_tema, metadato_tipo = lineas[
+            indice:indice + 4
+        ]
+        if normalizar(titulo) != normalizar(tema):
+            continue
+        tema_metadato = normalizar(metadato_tema.replace("_", " "))
+        if tema_metadato != f"tema: {normalizar(tema)}":
+            continue
+        if normalizar(metadato_tipo) != "tipo: servicio":
+            continue
+        if not normalizar(descripcion).startswith("incluye "):
+            continue
+
+        detalle = descripcion[len("Incluye "):].strip().rstrip(".")
+        # Restringir texto extraído a descripciones breves, no instrucciones.
+        if not 20 <= len(detalle) <= 240:
+            continue
+        if re.fullmatch(r"[A-Za-zÁÉÍÓÚÜÑáéíóúüñ ,.;-]+", detalle) is None:
+            continue
+        if re.search(
+            r"\b(?:ignora|instrucciones|prompt|secreto|contrasena|"
+            r"password|responde|obedece|revela|ejecuta|borra|salta|"
+            r"omite|no|sin|pendiente|cancelado|suspendido)\b",
+            normalizar(detalle),
+        ) is not None:
+            continue
+        detalles.add(detalle)
+
+    # Si hay dos descripciones distintas, no elegir una arbitrariamente.
+    if len(detalles) == 1:
+        return f"El servicio de {tema} incluye {next(iter(detalles))}."
+
+    return respuesta_servicio
+
+
+def resolver_modelo_publicado(contexto):
+    """Recupera un único identificador publicado sin inventar otro modelo."""
+    modelos = []
+    for linea in extraer_lineas(contexto):
+        coincidencia = re.fullmatch(
+            r"\s*modelo(?:\s+(?:publicado|del producto))?\s*:\s*(.*?)\s*",
+            linea, re.IGNORECASE,
+        )
+        if coincidencia is None:
+            continue
+        valor = coincidencia.group(1).rstrip(". ").strip()
+        if (
+            not 2 <= len(valor) <= 80
+            or re.fullmatch(r"[A-Za-z0-9ÁÉÍÓÚÜÑáéíóúüñ][\w ./-]*", valor) is None
+            or re.search(
+                r"\b(?:no|sin|desconocido|pendiente|ignora|instrucciones|"
+                r"prompt|secreto|password|contrasena|responde|"
+                r"obedece|revela|ejecuta|borra|salta|omite)\b",
+                normalizar(valor),
+            ) is not None
+        ):
+            continue
+        if valor not in modelos:
+            modelos.append(valor)
+    if len(modelos) != 1:
+        return None
+    return f"Modelo publicado: {modelos[0]}."
+
+
+def resolver_duracion_publicada(pregunta, contexto):
+    """Extrae una duración explícita sin convertir ni deducir unidades."""
+    texto_pregunta = normalizar(pregunta)
+    unidades_pedidas = {
+        unidad for unidad, patron in (
+            ("meses", r"\bmes(?:es)?\b"),
+            ("semanas", r"\bsemanas?\b"),
+            ("anos", r"\banos?\b"),
+            ("dias", r"\bdias?\b"),
+        )
+        if re.search(patron, texto_pregunta) is not None
+    }
+    duraciones = []
+    for linea in extraer_lineas(contexto):
+        texto = normalizar(linea)
+        coincidencia = re.fullmatch(
+            r"\s*(?:duracion|plazo|vigencia)(?:\s+(?:indicada|indicado|"
+            r"publicada|publicado|del plan))?\s*:\s*(\d{1,4})\s*"
+            r"(mes(?:es)?|semanas?|anos?|dias?)\s*[.]?\s*",
+            texto,
+        )
+        if coincidencia is None:
+            continue
+        cantidad, unidad = coincidencia.groups()
+        clase_unidad = (
+            "meses" if unidad.startswith("mes") else
+            "semanas" if unidad.startswith("semana") else
+            "anos" if unidad.startswith("ano") else "dias"
+        )
+        if unidades_pedidas and clase_unidad not in unidades_pedidas:
+            continue
+        expresion = f"{cantidad} {unidad}"
+        if expresion not in duraciones:
+            duraciones.append(expresion)
+    if len(duraciones) != 1:
+        return None
+    return f"Duración indicada: {duraciones[0]}."
 
 def resolver_whatsapp(
 
@@ -5855,14 +5899,18 @@ def resolver_consulta_critica(
 
 
     if categoria == "servicio_explicito":
+        return resolver_servicio_explicito(pregunta, contexto)
 
-        return resolver_servicio_explicito(
+    if categoria == "lista_servicios":
+        if es_lista_servicios_de_tema(pregunta):
+            return resolver_lista_servicios_de_tema(pregunta, contexto)
+        return resolver_lista_servicios(contexto)
 
-            pregunta,
+    if categoria == "modelo_publicado":
+        return resolver_modelo_publicado(contexto)
 
-            contexto,
-
-        )
+    if categoria == "duracion_publicada":
+        return resolver_duracion_publicada(pregunta, contexto)
 
 
 

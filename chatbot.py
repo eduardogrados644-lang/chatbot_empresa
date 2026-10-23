@@ -28,6 +28,7 @@ from servicios.rag import consultar_rag
 from servicios.validador_respuesta import (
     RESPUESTA_SIN_DATO,
 )
+from servicios.versionado_rag import leer_coleccion_activa
 from sesiones import (
     guardar_oferta_humana,
     incrementar_fallos,
@@ -131,14 +132,8 @@ def procesar_confirmacion_humana(
     )
 
     if confirmacion is True:
-        limpiar_oferta_humana(
-            usuario_id
-        )
-
-        reiniciar_fallos(
-            usuario_id
-        )
-
+        # Conservar la oferta hasta que el caso
+        # y la confirmacion esten registrados.
         mensaje_origen = oferta[
             "mensaje_origen"
         ]
@@ -168,9 +163,20 @@ def procesar_confirmacion_humana(
             ),
         )
 
-        agregar_mensaje_usuario(
+        confirmacion_guardada = agregar_mensaje_usuario(
             usuario_id,
             mensaje,
+        )
+
+        if confirmacion_guardada is None:
+            return MENSAJE_REINTENTAR_CONSULTA
+
+        limpiar_oferta_humana(
+            usuario_id
+        )
+
+        reiniciar_fallos(
+            usuario_id
         )
 
         return crear_mensaje_derivacion(
@@ -235,7 +241,8 @@ def intentar_resolver_consulta(
     usuario_id,
 ):
     respuesta_cache = buscar_cache(
-        mensaje_limpio
+        mensaje_limpio,
+        usuario_id=usuario_id,
     )
 
     if respuesta_cache is not None:
@@ -245,6 +252,7 @@ def intentar_resolver_consulta(
 
         return respuesta_cache
 
+    version_rag_consultada = leer_coleccion_activa()
     resultado_rag = consultar_rag(
         mensaje_limpio
     )
@@ -263,6 +271,8 @@ def intentar_resolver_consulta(
     guardar_cache(
         mensaje_limpio,
         respuesta,
+        usuario_id=usuario_id,
+        version_rag=version_rag_consultada,
     )
 
     reiniciar_fallos(
@@ -277,17 +287,22 @@ def agregar_a_caso_abierto(
     usuario_id,
     solicitud_abierta,
 ):
-    agregar_mensaje_usuario(
+    consulta_actualizada = agregar_mensaje_usuario(
         usuario_id,
         mensaje,
     )
 
+    # El caso pudo cerrarse entre la busqueda
+    # y el intento de registrar el mensaje.
+    if consulta_actualizada is None:
+        return MENSAJE_REINTENTAR_CONSULTA
+
     codigo = obtener_codigo_caso(
-        solicitud_abierta
+        consulta_actualizada
     )
 
     if (
-        solicitud_abierta["estado"]
+        consulta_actualizada["estado"]
         == "en_atencion"
     ):
         return (
@@ -316,17 +331,9 @@ def procesar_mensaje(
     )
 
     if solicitud_abierta is not None:
-        respuesta_automatica = (
-            intentar_resolver_consulta(
-                mensaje,
-                mensaje_limpio,
-                usuario_id,
-            )
-        )
-
-        if respuesta_automatica is not None:
-            return respuesta_automatica
-
+        # Mientras el caso este abierto, todos
+        # los mensajes se registran en el caso.
+        # No intervienen la cache, el RAG ni la IA.
         return agregar_a_caso_abierto(
             mensaje,
             usuario_id,
@@ -384,7 +391,8 @@ def procesar_mensaje(
         )
 
     respuesta_cache = buscar_cache(
-        mensaje_limpio
+        mensaje_limpio,
+        usuario_id=usuario_id,
     )
 
     if respuesta_cache is not None:
@@ -394,6 +402,7 @@ def procesar_mensaje(
 
         return respuesta_cache
 
+    version_rag_consultada = leer_coleccion_activa()
     resultado_rag = consultar_rag(
         mensaje_limpio
     )
@@ -414,6 +423,8 @@ def procesar_mensaje(
         guardar_cache(
             mensaje_limpio,
             respuesta,
+            usuario_id=usuario_id,
+            version_rag=version_rag_consultada,
         )
 
         reiniciar_fallos(

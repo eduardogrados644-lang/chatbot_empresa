@@ -295,6 +295,7 @@ def mostrar_mis_casos(
 
 def mostrar_consulta(
     id_consulta,
+    empleado_id=None,
 ):
     consulta = obtener_consulta_pendiente(
         id_consulta
@@ -302,6 +303,18 @@ def mostrar_consulta(
 
     if consulta is None:
         return "No existe ese caso abierto."
+
+    # La conversación completa es privada del empleado asignado.
+    # Sin empleado_id no se concede acceso por defecto.
+    if (
+        empleado_id is None
+        or consulta.get("estado") != "en_atencion"
+        or consulta.get("empleado_id") != empleado_id
+    ):
+        return (
+            "No tienes autorización para ver ese caso. "
+            "Debe estar asignado a ti y en atención."
+        )
 
     codigo = obtener_codigo_caso(
         consulta
@@ -383,6 +396,11 @@ def seleccionar_caso(
             "por otro empleado."
         )
 
+    if estado not in ("pendiente", "en_atencion"):
+        return crear_resultado(
+            "El caso no está disponible para atención."
+        )
+
     if estado == "pendiente":
         casos_empleado = obtener_casos_empleado(
             empleado_id
@@ -410,6 +428,17 @@ def seleccionar_caso(
         if consulta is None:
             return crear_resultado(
                 "No se pudo tomar el caso."
+            )
+
+        # Comprobar de nuevo el resultado real de tomar_consulta:
+        # otro empleado pudo tomarlo desde la primera lectura.
+        if (
+            consulta.get("estado") != "en_atencion"
+            or consulta.get("empleado_id") != empleado_id
+        ):
+            return crear_resultado(
+                "No se pudo tomar el caso: "
+                "ya fue asignado a otro empleado."
             )
 
         establecer_caso_activo(
@@ -529,14 +558,17 @@ def procesar_confirmacion_cierre(
         empleado_id,
     )
 
+    if consulta is None:
+        # Conservar la confirmación pendiente si falla el cierre.
+        return crear_resultado(
+            "No se pudo cerrar el caso. "
+            "La confirmación sigue pendiente; "
+            "puedes reintentar o cancelar."
+        )
+
     cancelar_cierre(
         empleado_id
     )
-
-    if consulta is None:
-        return crear_resultado(
-            "No se pudo cerrar el caso."
-        )
 
     if (
         obtener_caso_activo(
@@ -679,7 +711,8 @@ def procesar_comando_empleado(
 
         return crear_resultado(
             mostrar_consulta(
-                id_consulta
+                id_consulta,
+                empleado_id,
             )
         )
 
@@ -695,7 +728,8 @@ def procesar_comando_empleado(
 
         return crear_resultado(
             mostrar_consulta(
-                id_consulta
+                id_consulta,
+                empleado_id,
             )
         )
 

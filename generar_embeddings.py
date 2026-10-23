@@ -1,7 +1,13 @@
 from pathlib import Path
+from uuid import uuid4
 
 import chromadb
 from chromadb.utils import embedding_functions
+
+from servicios.versionado_rag import (
+    bloqueo_sincronizacion,
+    publicar_coleccion_activa,
+)
 
 RUTA_BASE = Path(__file__).resolve().parent
 
@@ -345,114 +351,90 @@ def crear_embedding_function():
     )
 
 
-def reconstruir_base():
-    documentos = (
-        cargar_documentos()
-    )
-
+def preparar_base():
+    """Crea y valida una colección nueva SIN tocar la colección en servicio."""
+    documentos = cargar_documentos()
     if not documentos:
-        print()
-        print(
-            "No se encontraron "
-            "documentos para indexar."
+        raise ValueError(
+            "No se encontraron chunks válidos. Se conserva el RAG anterior."
         )
 
-        return
+    cliente = chromadb.PersistentClient(path=str(RUTA_CHROMA))
+    nombre = f"{NOMBRE_COLECCION}_v_{uuid4().hex}"
+    embedding_function = crear_embedding_function()
+    creada = False
+    validada = False
 
-    cliente = (
-        chromadb.PersistentClient(
-            path=str(
-                RUTA_CHROMA
+    try:
+        coleccion = cliente.create_collection(
+            name=nombre,
+            embedding_function=embedding_function,
+            metadata={"hnsw:space": "cosine"},
+        )
+        creada = True
+        # Evita sobrepasar el tamaño máximo de lote de algunas versiones.
+        for inicio in range(0, len(documentos), 100):
+            lote = documentos[inicio:inicio + 100]
+            coleccion.add(
+                ids=[item["id"] for item in lote],
+                documents=[item["contenido"] for item in lote],
+                metadatas=[item["metadata"] for item in lote],
             )
-        )
+
+        if coleccion.count() != len(documentos):
+            raise RuntimeError("ChromaDB no indexó todos los documentos.")
+        validada = True
+    finally:
+        if creada and not validada:
+            # Una colección incompleta nunca se publica como activa.
+            try:
+                cliente.delete_collection(name=nombre)
+            except (OSError, RuntimeError, ValueError, KeyError) as error:
+                print(f"No se pudo eliminar la colección provisional {nombre}: {error}")
+
+    print("Colección provisional validada:", nombre)
+    print("Chunks indexados:", len(documentos))
+    return nombre
+
+
+def reconstruir_base():
+    """Reconstrucción manual segura: conservar la anterior hasta publicar."""
+    from cache import limpiar_cache
+    from servicios.rag_real import obtener_coleccion, recargar_rag
+    from servicios.versionado_rag import (
+        RUTA_MANIFIESTO,
+        leer_coleccion_activa,
+        restaurar_coleccion_anterior,
     )
 
-    colecciones = [
-        coleccion.name
-        for coleccion
-        in cliente.list_collections()
-    ]
+    with bloqueo_sincronizacion():
+        anterior = leer_coleccion_activa()
+        existia = RUTA_MANIFIESTO.exists()
+        nueva = preparar_base()
+        publicada = False
+        validada = False
+        try:
+            # Si la caché está corrupta, no se cambia la colección activa.
+            limpiar_cache()
+            publicar_coleccion_activa(nueva)
+            publicada = True
+            recargar_rag()
+            activa = obtener_coleccion()
+            if (
+                activa is None
+                or activa.name != nueva
+                or activa.count() < 1
+            ):
+                raise RuntimeError("El RAG no pudo abrir la colección nueva.")
+            validada = True
+        finally:
+            if not validada:
+                if publicada:
+                    restaurar_coleccion_anterior(anterior, existia)
+                print("No se activó la colección nueva. La anterior sigue intacta.")
 
-    if (
-        NOMBRE_COLECCION
-        in colecciones
-    ):
-        print()
-        print(
-            "Eliminando colección "
-            "anterior:",
-            NOMBRE_COLECCION,
-        )
-
-        cliente.delete_collection(
-            NOMBRE_COLECCION
-        )
-
-    embedding_function = (
-        crear_embedding_function()
-    )
-
-    coleccion = (
-        cliente.create_collection(
-            name=(
-                NOMBRE_COLECCION
-            ),
-            embedding_function=(
-                embedding_function
-            ),
-            metadata={
-                "hnsw:space": (
-                    "cosine"
-                )
-            },
-        )
-    )
-
-    coleccion.add(
-        ids=[
-            item["id"]
-            for item
-            in documentos
-        ],
-        documents=[
-            item["contenido"]
-            for item
-            in documentos
-        ],
-        metadatas=[
-            item["metadata"]
-            for item
-            in documentos
-        ],
-    )
-
-    print()
-    print(
-        "Base vectorial "
-        "generada correctamente."
-    )
-
-    print(
-        "Colección:",
-        NOMBRE_COLECCION,
-    )
-
-    print(
-        "Archivos:",
-        len(
-            buscar_archivos()
-        ),
-    )
-
-    print(
-        "Chunks:",
-        len(documentos),
-    )
-
-    print(
-        "Ruta:",
-        RUTA_CHROMA,
-    )
+        print("Colección RAG activada:", nueva)
+        return nueva
 
 
 if __name__ == "__main__":

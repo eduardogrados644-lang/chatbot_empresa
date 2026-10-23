@@ -7,6 +7,8 @@ from pathlib import Path
 import chromadb
 from chromadb.utils import embedding_functions
 
+from servicios.versionado_rag import leer_coleccion_activa
+
 RUTA_BASE = (
 
     Path(__file__)
@@ -78,6 +80,17 @@ BONIFICACION_TEMA = 0.08
 BONIFICACION_OBJETO_TOPIC = 0.12
 
 BONIFICACION_IDENTIFICADOR = 0.20
+
+
+# Solo reordena documentos ya aceptados por los filtros de seguridad.
+BONIFICACION_FUENTE_ESPECIFICA = 0.11
+
+TEMAS_FUENTE_ESPECIFICA = frozenset({
+    "recojo",
+    "seguridad_electronica",
+    "soporte_in_situ",
+    "soporte_remoto",
+})
 
 
 
@@ -582,6 +595,7 @@ PATRONES_TEMA = {
         "giro del negocio",
 
         "quienes son",
+        "que hace la empresa",
 
     },
 
@@ -2670,7 +2684,7 @@ def detectar_temas(
 
 
 
-    return [
+    ordenados = [
 
         tema
 
@@ -2679,6 +2693,19 @@ def detectar_temas(
         if tema in detectados
 
     ]
+
+    # Una pregunta por los pasos para comprar no solicita un catálogo.
+    if (
+        "compra" in detectados
+        and "producto" in detectados
+        and tokens.intersection({
+            "pasos", "proceso", "procedimiento", "como"
+        })
+    ):
+        ordenados.remove("compra")
+        ordenados.insert(0, "compra")
+
+    return ordenados
 
 
 
@@ -2790,6 +2817,14 @@ def expandir_consulta(
 
     if tema is None:
 
+        return pregunta
+
+    # Evita que la palabra adicional "compra" desvíe las consultas
+    # sobre el recojo de un pedido o producto concreto.
+    if tema == "recojo" and re.search(
+        r"\b(?:pedido|pedidos|producto|productos)\b",
+        normalizar_texto(pregunta),
+    ):
         return pregunta
 
 
@@ -3714,6 +3749,17 @@ def calcular_puntaje_hibrido(
 
 
 
+def bonificacion_fuente_especifica(tema, metadata):
+    """Prefiere el tema exacto sin convertir un resultado débil en válido."""
+    if tema not in TEMAS_FUENTE_ESPECIFICA:
+        return 0.0
+    if metadata.get("content_role") == "regla":
+        return 0.0
+    if obtener_tema_metadata(metadata) != tema:
+        return 0.0
+    return BONIFICACION_FUENTE_ESPECIFICA
+
+
 def filtrar_resultados_secundarios(
 
     encontrados,
@@ -3824,74 +3870,30 @@ def crear_embedding_function():
 
 
 
-@lru_cache(maxsize=1)
-
-def obtener_coleccion():
-
+@lru_cache(maxsize=4)
+def _obtener_coleccion_por_nombre(nombre):
     if not RUTA_CHROMA.exists():
-
         return None
 
-
-
-    cliente = chromadb.PersistentClient(
-
-        path=str(
-
-            RUTA_CHROMA
-
-        )
-
-    )
-
-
-
-    nombres = [
-
-        coleccion.name
-
-        for coleccion
-
-        in cliente.list_collections()
-
-    ]
-
-
-
-    if (
-
-        NOMBRE_COLECCION
-
-        not in nombres
-
-    ):
-
+    cliente = chromadb.PersistentClient(path=str(RUTA_CHROMA))
+    nombres = [coleccion.name for coleccion in cliente.list_collections()]
+    if nombre not in nombres:
         return None
-
-
 
     return cliente.get_collection(
-
-        name=NOMBRE_COLECCION,
-
-        embedding_function=(
-
-            crear_embedding_function()
-
-        ),
-
+        name=nombre,
+        embedding_function=crear_embedding_function(),
     )
 
 
-
+def obtener_coleccion():
+    # La versión se consulta en cada petición, incluso en otros procesos.
+    nombre = leer_coleccion_activa()
+    return _obtener_coleccion_por_nombre(nombre)
 
 
 def recargar_rag():
-
-    obtener_coleccion.cache_clear()
-
-
-
+    _obtener_coleccion_por_nombre.cache_clear()
 
 
 def disponible():
@@ -4290,7 +4292,13 @@ def consultar_simple(
 
                 "distancia": distancia,
 
-                "puntaje_hibrido": puntaje,
+                "puntaje_hibrido": (
+                    puntaje + bonificacion_fuente_especifica(
+                        tema, metadata,
+                    )
+                ),
+                # El umbral usa el puntaje original, sin bonificación.
+                "puntaje_base": puntaje,
 
             }
 
@@ -4396,7 +4404,7 @@ def consultar_simple(
 
             item[
 
-                "puntaje_hibrido"
+                "puntaje_base"
 
             ]
 

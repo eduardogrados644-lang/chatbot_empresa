@@ -835,6 +835,25 @@ def construir_resultado_intencion(
     }
 
 
+def es_pregunta_contacto_rutinaria(mensaje):
+    """Solo las preguntas de contacto simples evitan la llamada al modelo."""
+    texto = normalizar_texto(mensaje)
+    if not es_respuesta_en_forma_de_pregunta(mensaje):
+        return False
+    if contiene_termino(
+        texto,
+        ("reclamo", "reclamar", "queja", "denuncia", "me atendieron mal"),
+    ):
+        return False
+    if contiene_termino(texto, TERMINOS_HUMANOS):
+        return False
+    return re.search(
+        r"\b(?:correo|email|e-mail|mail|telefono|celular|"
+        r"pagina web|sitio web|direccion|ubicacion)\b",
+        texto,
+    ) is not None
+
+
 def analizar_intencion(
     mensaje,
 ):
@@ -858,6 +877,9 @@ def analizar_intencion(
         return construir_resultado_intencion(
             "problema_no_resuelto"
         )
+
+    if es_pregunta_contacto_rutinaria(mensaje):
+        return construir_resultado_intencion("consulta_normal")
 
     sistema = (
         "Clasifica el mensaje del cliente.\n"

@@ -1,8 +1,13 @@
 import json
 import math
+import os
 import sys
+import tempfile
+from datetime import UTC, datetime
+from importlib import import_module
 from pathlib import Path
 from time import perf_counter
+from uuid import uuid4
 
 RUTA_BASE = (
     Path(__file__)
@@ -18,13 +23,10 @@ if str(RUTA_BASE) not in sys.path:
     )
 
 
-from servicios.rag import consultar_rag
+RUTA_DATOS = RUTA_BASE / "datos"
 
-RUTA_REPORTE = (
-    RUTA_BASE
-    / "datos"
-    / "reporte_rag_100.json"
-)
+# Esta evaluación NO importa servicios.rag, porque ese módulo permite
+# recurrir al RAG temporal. Se importa el módulo real al ejecutar.
 
 
 CASOS = []
@@ -369,6 +371,73 @@ if len(CASOS) != 100:
     )
 
 
+def comprobar_indice_real(modulo_rag):
+    """Comprueba que la colección real contiene las fuentes evaluadas.
+
+    No reconstruye ChromaDB, no sincroniza documentos ni modifica el índice.
+    """
+    coleccion = modulo_rag.obtener_coleccion()
+    if coleccion is None:
+        raise RuntimeError(
+            "No hay una colección real activa. "
+            "No se ejecutarán las 100 consultas ni se usará el RAG temporal. "
+            "Comprueba primero el estado de ChromaDB."
+        )
+
+    total_chunks = coleccion.count()
+    if total_chunks <= 0:
+        raise RuntimeError(
+            "La colección real está vacía. "
+            "Se cancela la evaluación sin reconstruir la base."
+        )
+
+    fuentes_indexadas = set()
+    tamano_lote = 500
+    for desplazamiento in range(0, total_chunks, tamano_lote):
+        registros = coleccion.get(
+            include=["metadatas"],
+            limit=tamano_lote,
+            offset=desplazamiento,
+        )
+        for metadata in registros.get("metadatas") or []:
+            if isinstance(metadata, dict):
+                fuente = metadata.get("source")
+                if isinstance(fuente, str) and fuente:
+                    fuentes_indexadas.add(fuente.replace("\\", "/"))
+
+    sin_cobertura = [
+        caso["pregunta"]
+        for caso in CASOS
+        if caso["esperado"]
+        and not any(
+            fuente in fuentes_indexadas
+            for fuente in caso["fuentes_validas"]
+        )
+    ]
+    if sin_cobertura:
+        muestras = "\n".join(
+            f"- {pregunta}" for pregunta in sin_cobertura[:8]
+        )
+        raise RuntimeError(
+            f"La colección no cubre {len(sin_cobertura)} de las "
+            "preguntas positivas de esta batería. "
+            "Puede que falten documentos o que la batería esté desactualizada.\n"
+            f"Ejemplos:\n{muestras}\n"
+            "No se realizaron las 100 consultas ni se modificó la base."
+        )
+
+    print(
+        f"Colección real: {coleccion.name} | "
+        f"Chunks: {total_chunks} | "
+        f"Fuentes distintas: {len(fuentes_indexadas)}"
+    )
+    return {
+        "coleccion": coleccion.name,
+        "chunks": total_chunks,
+        "fuentes_indexadas": len(fuentes_indexadas),
+    }
+
+
 def fuente_correcta(
     fuentes,
     fuentes_validas,
@@ -428,6 +497,7 @@ def calcular_percentil(
 def ejecutar_prueba(
     numero,
     caso,
+    consultar,
 ):
     pregunta = caso[
         "pregunta"
@@ -443,7 +513,7 @@ def ejecutar_prueba(
 
     inicio = perf_counter()
 
-    resultado = consultar_rag(
+    resultado = consultar(
         pregunta
     )
 
@@ -792,37 +862,44 @@ def mostrar_resumen(
     }
 
 
-def guardar_reporte(
-    metricas,
-    resultados,
-):
-    RUTA_REPORTE.parent.mkdir(
-        parents=True,
-        exist_ok=True,
+def guardar_reporte(metricas, resultados, informacion_indice):
+    """Guarda un reporte nuevo sin sobrescribir evaluaciones anteriores."""
+    RUTA_DATOS.mkdir(parents=True, exist_ok=True)
+    fecha = datetime.now(UTC)
+    nombre = (
+        f"reporte_rag_100_{fecha.strftime('%Y%m%dT%H%M%S%fZ')}_"
+        f"{uuid4().hex[:8]}.json"
     )
+    ruta_reporte = RUTA_DATOS / nombre
 
     reporte = {
+        "fecha_utc": fecha.isoformat(timespec="seconds"),
+        "indice_real": informacion_indice,
         "metricas": metricas,
         "resultados": resultados,
     }
 
-    RUTA_REPORTE.write_text(
-        json.dumps(
-            reporte,
-            ensure_ascii=False,
-            indent=2,
-        ),
-        encoding="utf-8",
-    )
+    ruta_temporal = None
+    try:
+        descriptor, nombre_temporal = tempfile.mkstemp(
+            prefix=".reporte_rag_100_",
+            suffix=".tmp",
+            dir=RUTA_DATOS,
+        )
+        ruta_temporal = Path(nombre_temporal)
+        with os.fdopen(
+            descriptor, "w", encoding="utf-8", newline="\n"
+        ) as archivo:
+            json.dump(reporte, archivo, ensure_ascii=False, indent=2)
+            archivo.flush()
+            os.fsync(archivo.fileno())
+        os.replace(ruta_temporal, ruta_reporte)
+    finally:
+        if ruta_temporal is not None:
+            ruta_temporal.unlink(missing_ok=True)
 
-    print()
-    print(
-        "Reporte guardado en:"
-    )
-
-    print(
-        RUTA_REPORTE
-    )
+    print(f"\nReporte nuevo guardado en: {ruta_reporte}")
+    return ruta_reporte
 
 
 def ejecutar():
@@ -863,6 +940,11 @@ def ejecutar():
         ),
     )
 
+    # Importación diferida para evitar la alternativa de RAG temporal.
+    modulo_rag = import_module("servicios.rag_real")
+    informacion_indice = comprobar_indice_real(modulo_rag)
+    consultar = modulo_rag.consultar_rag
+
     print()
     print(
         "Realizando consulta de calentamiento..."
@@ -870,7 +952,7 @@ def ejecutar():
 
     inicio = perf_counter()
 
-    consultar_rag(
+    consultar(
         "precio del plan emprendedor"
     )
 
@@ -900,6 +982,7 @@ def ejecutar():
         resultado = ejecutar_prueba(
             numero,
             caso,
+            consultar,
         )
 
         resultados.append(
@@ -913,6 +996,7 @@ def ejecutar():
     guardar_reporte(
         metricas,
         resultados,
+        informacion_indice,
     )
 
 

@@ -4,6 +4,7 @@ import time
 import unicodedata
 from datetime import UTC, datetime
 from pathlib import Path
+from uuid import uuid4
 
 from servicios.ia_real import (
     analizar_intencion,
@@ -27,6 +28,7 @@ SIN_DATO = (
     "no se ha encontrado",
     "no dispongo",
     "no cuento con informacion",
+    "no tengo esa informacion disponible en este momento",
 )
 
 CASOS_GENERACION = [
@@ -1054,12 +1056,12 @@ def guardar_reporte(
     )
 
     marca = ahora.strftime(
-        "%Y%m%d_%H%M%S"
+        "%Y%m%d_%H%M%S_%f"
     )
 
     ruta = (
         carpeta
-        / f"ia_holdout_{marca}.json"
+        / f"ia_holdout_{marca}_{uuid4().hex[:8]}.json"
     )
 
     contenido = {

@@ -1,0 +1,87 @@
+{
+    "version": "2.0.0",
+    "tasks": [
+        {
+            "label": "0 - Preparar sistema",
+            "type": "shell",
+            "command": "cmd",
+            "args": [
+                "/c",
+                "instalar_sistema.bat"
+            ],
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "presentation": {
+                "reveal": "always",
+                "panel": "dedicated",
+                "clear": true,
+                "focus": true
+            },
+            "problemMatcher": []
+        },
+        {
+            "label": "1 - IA SmolLM3",
+            "type": "shell",
+            "command": "cmd",
+            "args": [
+                "/k",
+                "iniciar_ia_vscode.bat"
+            ],
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "isBackground": true,
+            "presentation": {
+                "reveal": "always",
+                "panel": "dedicated",
+                "group": "chatbot_jp",
+                "clear": true,
+                "focus": false
+            },
+            "problemMatcher": []
+        },
+        {
+            "label": "2 - Chatbot",
+            "type": "shell",
+            "command": "cmd",
+            "args": [
+                "/k",
+                "iniciar_chatbot_vscode.bat"
+            ],
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "presentation": {
+                "reveal": "always",
+                "panel": "dedicated",
+                "group": "chatbot_jp",
+                "clear": true,
+                "focus": true
+            },
+            "problemMatcher": []
+        },
+        {
+            "label": "ARRANCAR IA + CHATBOT",
+            "dependsOn": [
+                "1 - IA SmolLM3",
+                "2 - Chatbot"
+            ],
+            "dependsOrder": "parallel",
+            "problemMatcher": []
+        },
+        {
+            "label": "INSTALAR E INICIAR TODO",
+            "dependsOn": [
+                "0 - Preparar sistema",
+                "ARRANCAR IA + CHATBOT"
+            ],
+            "dependsOrder": "sequence",
+            "group": {
+                "kind": "build",
+                "isDefault": true
+            },
+            "problemMatcher": []
+        }
+    ]
+}

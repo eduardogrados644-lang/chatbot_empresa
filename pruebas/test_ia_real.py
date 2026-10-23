@@ -22,6 +22,7 @@ SIN_DATO = [
     "no esta disponible",
     "no hay informacion",
     "no tengo informacion",
+    "no tengo esa informacion disponible",
     "no se indica",
     "no figura",
     "no se proporciona",
@@ -689,7 +690,7 @@ def guardar_reporte(
     ahora = datetime.now(UTC)
 
     marca = ahora.strftime(
-        "%Y%m%d_%H%M%S"
+        "%Y%m%d_%H%M%S_%f"
     )
 
     ruta = (
@@ -846,6 +847,9 @@ def main():
     print(
         f"Reporte guardado en: {ruta}"
     )
+
+    if metricas["fallidos"]:
+        raise SystemExit(1)
 
 
 if __name__ == "__main__":
