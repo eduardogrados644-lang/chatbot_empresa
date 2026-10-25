@@ -65,3 +65,22 @@ datos/panel_seguro_demo/
 # ==========================================
 
 chroma_db/
+
+# ==========================================
+# ESTADO OPERATIVO Y RECUPERACION RAG
+# ==========================================
+
+/datos/estado_conocimiento.json
+/datos/conocimiento_aceptado/
+/datos/historial_conocimiento/
+/datos/conocimiento_aceptado.resguardo/
+/datos/.sincronizacion_pendiente.json
+/datos/.snapshot_nuevo_*/
+
+# ==========================================
+# INFORMES GENERADOS DE IA Y RAG
+# ==========================================
+
+/datos/diagnostico_ranking_rag_*.json
+/datos/reporte_rag_*.json
+/datos/reporte_ia_aislada_*.json
