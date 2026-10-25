@@ -59,3 +59,9 @@ datos/panel_seguro_demo/
 
 *.tmp
 *.bak
+
+# ==========================================
+# BASE VECTORIAL RAG - CHROMADB
+# ==========================================
+
+chroma_db/
