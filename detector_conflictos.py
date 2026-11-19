@@ -2,6 +2,8 @@ import re
 import unicodedata
 from pathlib import Path
 
+from servicios.procesador_modular import EXTRACTORES, procesar_documento_seguro
+
 RUTA_BASE = Path(__file__).resolve().parent
 
 RUTA_CONOCIMIENTO = (
@@ -404,13 +406,14 @@ def comparar_enunciados(
     return None
 
 
-def leer_txt(ruta):
-    try:
-        return ruta.read_text(
-            encoding="utf-8"
+def leer_documento(ruta):
+    resultado = procesar_documento_seguro(ruta)
+    if resultado.get("exito") is not True:
+        raise ValueError(
+            f"No se pudo analizar {ruta.name}: "
+            f"{resultado.get('error', 'Error desconocido')}"
         )
-    except OSError:
-        return ""
+    return resultado["contenido"]
 
 
 def obtener_archivos_aceptados():
@@ -419,11 +422,9 @@ def obtener_archivos_aceptados():
 
     return sorted(
         archivo
-        for archivo
-        in RUTA_SNAPSHOT.rglob(
-            "*.txt"
-        )
+        for archivo in RUTA_SNAPSHOT.rglob("*")
         if archivo.is_file()
+        and archivo.suffix.lower() in EXTRACTORES
     )
 
 
@@ -438,7 +439,7 @@ def detectar_conflictos_archivo(
     if not ruta_nueva.exists():
         return []
 
-    contenido_nuevo = leer_txt(
+    contenido_nuevo = leer_documento(
         ruta_nueva
     )
 
@@ -467,7 +468,7 @@ def detectar_conflictos_archivo(
         if ruta_anterior == ruta_relativa:
             continue
 
-        contenido_anterior = leer_txt(
+        contenido_anterior = leer_documento(
             archivo_anterior
         )
 

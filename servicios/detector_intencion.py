@@ -37,6 +37,39 @@ INTENCIONES_PREDETERMINADAS = {
     },
 }
 
+# Expresiones habituales que deben reconocerse incluso si el archivo local
+# intenciones.json no las incluye. No se modifica ni publica ese archivo.
+FRASES_COMPLEMENTARIAS = {
+    "solicitud_humana": (
+        "quiero hablar con un asesor",
+        "necesito a alguien real",
+        "hay alguien que me pueda atender",
+        "quiero hablar con alguien real",
+        "necesito hablar con una persona",
+    ),
+    "problema_no_resuelto": (
+        "eso no responde mi pregunta",
+        "sigo con el problema",
+        "no avanzamos",
+        "sigo sin solucion",
+        "la respuesta no resolvio mi problema",
+    ),
+    "reclamo": (
+        "me llego roto",
+        "me cobraron de mas",
+        "me cobraron dos veces",
+        "me cobraron incorrectamente",
+    ),
+}
+
+
+def frases_para_intencion(datos, nombre):
+    """Combina reglas locales con expresiones comunes sin alterarlas."""
+    configuradas = datos.get("frases", [])
+    if not isinstance(configuradas, (list, tuple)):
+        configuradas = []
+    return (*configuradas, *FRASES_COMPLEMENTARIAS[nombre])
+
 
 def cargar_intenciones():
     if not RUTA_INTENCIONES.exists():
@@ -126,10 +159,7 @@ def detectar_solicitud_humana(
         {},
     )
 
-    frases = datos.get(
-        "frases",
-        [],
-    )
+    frases = frases_para_intencion(datos, "solicitud_humana")
 
     if contiene_frase(
         mensaje,
@@ -146,14 +176,22 @@ def detectar_solicitud_humana(
 
     palabras = mensaje.split()
 
-    personas = datos.get(
-        "personas",
-        [],
+    personas = (
+        *datos.get("personas", []),
+        "asesor",
+        "empleado",
+        "persona",
+        "humano",
+        "representante",
     )
 
-    acciones = datos.get(
-        "acciones",
-        [],
+    acciones = (
+        *datos.get("acciones", []),
+        "hablar",
+        "contactar",
+        "comunicar",
+        "atender",
+        "conversar",
     )
 
     tiene_persona = contiene_palabra_parecida(
@@ -188,10 +226,7 @@ def detectar_problema_no_resuelto(
         {},
     )
 
-    frases = datos.get(
-        "frases",
-        [],
-    )
+    frases = frases_para_intencion(datos, "problema_no_resuelto")
 
     if not contiene_frase(
         mensaje,
@@ -218,10 +253,7 @@ def detectar_reclamo(
         {},
     )
 
-    frases = datos.get(
-        "frases",
-        [],
-    )
+    frases = frases_para_intencion(datos, "reclamo")
 
     if contiene_frase(
         mensaje,

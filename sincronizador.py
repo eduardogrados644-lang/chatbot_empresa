@@ -10,6 +10,7 @@ from pathlib import Path
 from cache import limpiar_cache
 from detector_conflictos import detectar_conflictos
 from generar_embeddings import preparar_base
+from servicios.procesador_modular import EXTRACTORES, procesar_documento_seguro
 from servicios.rag_real import obtener_coleccion, recargar_rag
 from servicios.versionado_rag import (
     RUTA_MANIFIESTO,
@@ -101,11 +102,9 @@ def buscar_archivos():
 
     return sorted(
         archivo
-        for archivo
-        in RUTA_CONOCIMIENTO.rglob(
-            "*.txt"
-        )
+        for archivo in RUTA_CONOCIMIENTO.rglob("*")
         if archivo.is_file()
+        and archivo.suffix.lower() in EXTRACTORES
     )
 
 
@@ -279,8 +278,8 @@ def _recuperar_si_hay_transaccion():
 def verificar_snapshot(ruta_snapshot, archivos_esperados):
     """Comprueba que la copia contiene exactamente los archivos aprobados."""
     encontrados = {}
-    for archivo in ruta_snapshot.rglob("*.txt"):
-        if archivo.is_file():
+    for archivo in ruta_snapshot.rglob("*"):
+        if archivo.is_file() and archivo.suffix.lower() in EXTRACTORES:
             relativa = archivo.relative_to(ruta_snapshot).as_posix()
             encontrados[relativa] = calcular_hash(archivo)
 
@@ -525,44 +524,27 @@ def asegurar_snapshot():
     )
 
 
-def leer_snapshot(
-    ruta_relativa,
-):
-    ruta = (
-        RUTA_SNAPSHOT
-        / ruta_relativa
-    )
-
-    if not ruta.exists():
+def _leer_contenido_para_revision(ruta):
+    if not ruta.is_file():
         return ""
 
-    try:
-        return ruta.read_text(
-            encoding="utf-8"
+    resultado = procesar_documento_seguro(ruta)
+    if resultado.get("exito") is not True:
+        raise ValueError(
+            f"No se pudo revisar {ruta.name}: "
+            f"{resultado.get('error', 'Error desconocido')}"
         )
-
-    except OSError:
-        return ""
+    return resultado["contenido"]
 
 
-def leer_actual(
-    ruta_relativa,
-):
-    ruta = (
-        RUTA_CONOCIMIENTO
-        / ruta_relativa
-    )
+def leer_snapshot(ruta_relativa):
+    ruta = RUTA_SNAPSHOT / ruta_relativa
+    return _leer_contenido_para_revision(ruta)
 
-    if not ruta.exists():
-        return ""
 
-    try:
-        return ruta.read_text(
-            encoding="utf-8"
-        )
-
-    except OSError:
-        return ""
+def leer_actual(ruta_relativa):
+    ruta = RUTA_CONOCIMIENTO / ruta_relativa
+    return _leer_contenido_para_revision(ruta)
 
 
 def resumir_texto(

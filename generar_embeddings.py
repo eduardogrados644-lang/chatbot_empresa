@@ -1,8 +1,11 @@
 from pathlib import Path
+from hashlib import sha256
 from uuid import uuid4
 
 import chromadb
 from chromadb.utils import embedding_functions
+
+from servicios.procesador_modular import EXTRACTORES, procesar_documento_seguro
 
 from servicios.versionado_rag import (
     bloqueo_sincronizacion,
@@ -231,22 +234,17 @@ def obtener_fuente(
     )
 
 
+
 def buscar_archivos():
-    if not (
-        RUTA_CONOCIMIENTO
-        .exists()
-    ):
+    if not RUTA_CONOCIMIENTO.exists():
         return []
 
     return sorted(
         archivo
-        for archivo
-        in RUTA_CONOCIMIENTO.rglob(
-            "*.txt"
-        )
+        for archivo in RUTA_CONOCIMIENTO.rglob("*")
         if archivo.is_file()
+        and archivo.suffix.lower() in EXTRACTORES
     )
-
 
 def cargar_documentos():
     documentos = []
@@ -273,9 +271,22 @@ def cargar_documentos():
             ruta
         )
 
-        texto = ruta.read_text(
-            encoding="utf-8"
-        )
+        
+        resultado = procesar_documento_seguro(ruta)
+        
+        if not resultado.get("exito"):
+            raise ValueError(
+                f"No se pudo procesar {ruta.name}: "
+                f"{resultado.get('error', 'Error desconocido')}"
+            )
+        
+        texto = resultado["contenido"]
+        
+        if not texto.strip():
+            raise ValueError(
+                f"El documento {ruta.name} no contiene texto extraíble."
+            )
+
 
         chunks = crear_chunks(
             texto
@@ -293,17 +304,10 @@ def cargar_documentos():
             chunks,
             start=1,
         ):
-            identificador = (
-                fuente
-                .replace(
-                    "/",
-                    "__",
-                )
-                .replace(
-                    ".txt",
-                    "",
-                )
-            )
+            # El hash estable evita colisiones entre rutas y extensiones.
+            identificador = sha256(
+                fuente.encode("utf-8")
+            ).hexdigest()
 
             documentos.append(
                 {
