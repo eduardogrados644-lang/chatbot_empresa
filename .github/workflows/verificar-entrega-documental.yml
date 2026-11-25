@@ -13,6 +13,9 @@ on:
       - 'pruebas/test_integracion_documentos_rag.py'
       - 'pruebas/prueba_seguridad_sincronizacion.py'
       - 'requirements.txt'
+      - 'servicios/detector_intencion.py'
+      - 'pruebas/prueba_regresion_intenciones.py'
+      - 'pruebas/prueba_integracion_whatsapp_aislada.py'
       - '.github/workflows/verificar-entrega-documental.yml'
   workflow_dispatch:
 
@@ -45,3 +48,10 @@ jobs:
         run: python -m unittest pruebas.test_integracion_documentos_rag -v
       - name: Probar sincronizacion con Chroma simulado
         run: python -m unittest pruebas.prueba_seguridad_sincronizacion -v
+      - name: Probar intenciones y canal de WhatsApp sin red
+        run: |
+          python -m unittest \
+            pruebas.prueba_regresion_intenciones \
+            pruebas.prueba_integracion_whatsapp_aislada -v
+      - name: Probar regresiones de servicios sin IA externa
+        run: python -m unittest pruebas.prueba_regresion_listas_servicios_especificos -v
