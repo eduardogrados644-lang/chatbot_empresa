@@ -1,0 +1,47 @@
+name: Entrega 01 - pruebas documentales aisladas
+
+on:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - 'generar_embeddings.py'
+      - 'detector_conflictos.py'
+      - 'sincronizador.py'
+      - 'servicios/procesador_modular.py'
+      - 'pruebas/verificar_documentos.py'
+      - 'pruebas/test_integracion_documentos_rag.py'
+      - 'pruebas/prueba_seguridad_sincronizacion.py'
+      - 'requirements.txt'
+      - '.github/workflows/verificar-entrega-documental.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  documentos-aislados:
+    name: Procesador multiformato y sincronizacion simulada
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      HF_HUB_OFFLINE: "1"
+      TRANSFORMERS_OFFLINE: "1"
+    steps:
+      - name: Descargar commit en revision
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Preparar Python 3.13
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Instalar solo lectores documentales
+        run: |
+          python -m pip install --disable-pip-version-check "pypdf>=6.0,<7.0" "python-docx>=1.2,<2.0" "openpyxl>=3.1,<4.0"
+      - name: Probar formatos ficticios con datos temporales
+        run: python -m unittest pruebas.verificar_documentos -v
+      - name: Probar integracion documental mediante funciones aisladas
+        run: python -m unittest pruebas.test_integracion_documentos_rag -v
+      - name: Probar sincronizacion con Chroma simulado
+        run: python -m unittest pruebas.prueba_seguridad_sincronizacion -v
