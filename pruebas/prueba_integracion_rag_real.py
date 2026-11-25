@@ -23,6 +23,7 @@ ARCHIVOS_NECESARIOS = (
     "detector_conflictos.py",
     "generar_embeddings.py",
     "sincronizador.py",
+    "servicios/procesador_modular.py",
     "servicios/rag_real.py",
     "servicios/versionado_rag.py",
 )
@@ -81,6 +82,7 @@ def obtener_modulos_aislados(raiz):
 
     cache = importlib.import_module("cache")
     detector_conflictos = importlib.import_module("detector_conflictos")
+    procesador_modular = importlib.import_module("servicios.procesador_modular")
     generar_embeddings = importlib.import_module("generar_embeddings")
     sincronizador = importlib.import_module("sincronizador")
     rag_real = importlib.import_module("servicios.rag_real")
@@ -89,6 +91,7 @@ def obtener_modulos_aislados(raiz):
     modulos = (
         cache,
         detector_conflictos,
+        procesador_modular,
         generar_embeddings,
         sincronizador,
         rag_real,

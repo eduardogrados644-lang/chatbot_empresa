@@ -1,5 +1,86 @@
+
+# ==========================================
+# PYTHON Y ENTORNO VIRTUAL
+# ==========================================
+
 .venv/
 __pycache__/
-*.pyc
+*.py[cod]
+
+# ==========================================
+# VARIABLES PRIVADAS Y HERRAMIENTAS
+# ==========================================
+
 .env
+.env.*
+!.env.example
 .qodo/
+
+# ==========================================
+# BASES DE DATOS Y ARCHIVOS SQLITE
+# ==========================================
+
+*.db
+*.db-wal
+*.db-shm
+*.db-journal
+*.sqlite
+*.sqlite3
+*.sqlite-wal
+*.sqlite-shm
+*.sqlite3-wal
+*.sqlite3-shm
+
+# ==========================================
+# SESIONES Y CONVERSACIONES
+# ==========================================
+
+datos/**/sesiones.json
+datos/**/sesiones_empleados.json
+datos/**/consultas_pendientes.json
+datos/**/consultas_resueltas.json
+datos/**/cache.json
+
+# ==========================================
+# ARCHIVOS TEMPORALES DE BLOQUEO
+# ==========================================
+
+datos/**/*.lock
+
+# ==========================================
+# ENTORNO AISLADO DE DEMOSTRACION
+# ==========================================
+
+datos/panel_seguro_demo/
+
+# ==========================================
+# ARCHIVOS TEMPORALES DEL EDITOR
+# ==========================================
+
+*.tmp
+*.bak
+
+# ==========================================
+# BASE VECTORIAL RAG - CHROMADB
+# ==========================================
+
+chroma_db/
+
+# ==========================================
+# ESTADO OPERATIVO Y RECUPERACION RAG
+# ==========================================
+
+/datos/estado_conocimiento.json
+/datos/conocimiento_aceptado/
+/datos/historial_conocimiento/
+/datos/conocimiento_aceptado.resguardo/
+/datos/.sincronizacion_pendiente.json
+/datos/.snapshot_nuevo_*/
+
+# ==========================================
+# INFORMES GENERADOS DE IA Y RAG
+# ==========================================
+
+/datos/diagnostico_ranking_rag_*.json
+/datos/reporte_rag_*.json
+/datos/reporte_ia_aislada_*.json

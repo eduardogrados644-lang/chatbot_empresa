@@ -90,6 +90,10 @@ class PruebasSeguridadSincronizacion(unittest.TestCase):
             PROYECTO / "servicios" / "rag_real.py",
             self.raiz / "servicios" / "rag_real.py",
         )
+        shutil.copy2(
+            PROYECTO / "servicios" / "procesador_modular.py",
+            self.raiz / "servicios" / "procesador_modular.py",
+        )
         (self.raiz / "conocimiento").mkdir()
         (self.raiz / "datos").mkdir()
         self.ruta_doc = self.raiz / "conocimiento" / "servicios.txt"
@@ -401,6 +405,56 @@ class PruebasSeguridadSincronizacion(unittest.TestCase):
 
         self.assertEqual(self.versionado.leer_coleccion_activa(), anterior)
         self.assertEqual(self._estado(), estado_windows)
+        self.assertFalse(self.sync.RUTA_TRANSACCION.exists())
+
+
+
+    def test_19_multiformato_indexa_y_preserva_ultimo_indice_si_falla(self):
+        from docx import Document
+        from openpyxl import Workbook
+        from pypdf import PdfWriter
+        from pypdf.generic import DecodedStreamObject, DictionaryObject, NameObject
+
+        conocimiento = self.raiz / "conocimiento"
+        (conocimiento / "manual.md").write_text("Manual ficticio de prueba", encoding="utf-8")
+        (conocimiento / "precios.csv").write_text("producto,precio\nFicticio,10", encoding="utf-8")
+        (conocimiento / "datos.json").write_text('{"empresa": "Empresa ficticia"}', encoding="utf-8")
+        doc = Document()
+        doc.add_paragraph("Garantia Word ficticia")
+        doc.save(str(conocimiento / "garantia.docx"))
+        libro = Workbook()
+        libro.active["A1"] = "Inventario Excel ficticio"
+        libro.save(str(conocimiento / "inventario.xlsx"))
+        libro.close()
+        escritor = PdfWriter()
+        pagina = escritor.add_blank_page(width=595, height=842)
+        fuente = DictionaryObject({
+            NameObject("/Type"): NameObject("/Font"),
+            NameObject("/Subtype"): NameObject("/Type1"),
+            NameObject("/BaseFont"): NameObject("/Helvetica"),
+        })
+        ref = escritor._add_object(fuente)
+        pagina[NameObject("/Resources")] = DictionaryObject({
+            NameObject("/Font"): DictionaryObject({NameObject("/F1"): ref}),
+        })
+        contenido = DecodedStreamObject()
+        contenido.set_data(b"BT /F1 12 Tf 72 750 Td (Catalogo PDF ficticio) Tj ET")
+        pagina[NameObject("/Contents")] = escritor._add_object(contenido)
+        escritor.write(str(conocimiento / "catalogo.pdf"))
+
+        nueva = self._iniciar()
+        self.assertEqual(self.motor.colecciones[nueva].count(), 7)
+        self.assertEqual(len(self.sync.cargar_estado()["archivos"]), 7)
+        for nombre in ("manual.md", "precios.csv", "datos.json", "garantia.docx", "inventario.xlsx", "catalogo.pdf"):
+            self.assertEqual((self.sync.RUTA_SNAPSHOT / nombre).read_bytes(),
+                             (conocimiento / nombre).read_bytes())
+
+        snapshot_seguro = (self.sync.RUTA_SNAPSHOT / "garantia.docx").read_bytes()
+        (conocimiento / "garantia.docx").write_bytes(b"No es un documento Word valido")
+        with self.assertRaises(ValueError):
+            self.sync.sincronizar()
+        self.assertEqual(self.versionado.leer_coleccion_activa(), nueva)
+        self.assertEqual((self.sync.RUTA_SNAPSHOT / "garantia.docx").read_bytes(), snapshot_seguro)
         self.assertFalse(self.sync.RUTA_TRANSACCION.exists())
 
 
